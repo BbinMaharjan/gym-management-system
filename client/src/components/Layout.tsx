@@ -14,6 +14,7 @@ import {
   CheckCircleOutlined,
   FireOutlined,
   DownOutlined,
+  GlobalOutlined,
 } from "@ant-design/icons";
 import { useDispatch } from "react-redux";
 import { logout } from "../store/authSlice";
@@ -83,6 +84,12 @@ const NAV_SECTIONS: NavSection[] = [
   {
     label: "Administration",
     items: [
+      {
+        key: "/website",
+        icon: <GlobalOutlined />,
+        label: "Website",
+        permission: "website:manage",
+      },
       {
         key: "/users",
         icon: <UserOutlined />,

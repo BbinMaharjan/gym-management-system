@@ -69,6 +69,7 @@ const PERMISSION_GROUPS = [
     label: "Administration",
     items: [
       { value: "users:manage", label: "Manage users" },
+      { value: "website:manage", label: "Manage website" },
       { value: "reports:view", label: "View reports" },
     ],
   },

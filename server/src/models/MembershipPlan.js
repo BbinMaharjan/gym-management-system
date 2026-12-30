@@ -26,6 +26,14 @@ const membershipPlanSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    isFeatured: {
+      type: Boolean,
+      default: false,
+    },
+    features: {
+      type: [String],
+      default: [],
+    },
   },
   { timestamps: true }
 );

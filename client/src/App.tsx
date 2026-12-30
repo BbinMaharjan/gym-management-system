@@ -13,6 +13,7 @@ import Attendance from './pages/Attendance/Attendance';
 import Plans from './pages/Plans/Plans';
 import EquipmentPage from './pages/Equipment/Equipment';
 import Users from './pages/Users/Users';
+import Website from './pages/Website/Website';
 
 export default function App() {
   const dispatch = useDispatch<AppDispatch>();
@@ -81,6 +82,14 @@ export default function App() {
           element={
             <ProtectedRoute permission="users:manage">
               <Users />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="website"
+          element={
+            <ProtectedRoute permission="website:manage">
+              <Website />
             </ProtectedRoute>
           }
         />

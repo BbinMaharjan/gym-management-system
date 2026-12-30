@@ -10,6 +10,8 @@ const memberRoutes = require('./routes/members');
 const planRoutes = require('./routes/plans');
 const equipmentRoutes = require('./routes/equipment');
 const dashboardRoutes = require('./routes/dashboard');
+const publicRoutes = require('./routes/public');
+const websiteRoutes = require('./routes/website');
 
 const app = express();
 
@@ -32,6 +34,8 @@ app.use('/api/members', memberRoutes);
 app.use('/api/plans', planRoutes);
 app.use('/api/equipment', equipmentRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/public', publicRoutes);
+app.use('/api/website', websiteRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Route not found' });

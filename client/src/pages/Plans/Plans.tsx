@@ -90,7 +90,12 @@ export default function Plans() {
   const handleAdd = () => {
     setEditingPlan(null);
     form.resetFields();
-    form.setFieldsValue({ isActive: true, durationInDays: 30 });
+    form.setFieldsValue({
+      isActive: true,
+      durationInDays: 30,
+      isFeatured: false,
+      features: [],
+    });
     setIsModalOpen(true);
   };
 
@@ -108,10 +113,16 @@ export default function Plans() {
 
   const handleSubmit = () => {
     form.validateFields().then((values) => {
+      const payload = {
+        ...values,
+        features: (values.features || [])
+          .map((f: string) => f.trim())
+          .filter(Boolean),
+      };
       if (editingPlan) {
-        updateMutation.mutate({ id: editingPlan._id, values });
+        updateMutation.mutate({ id: editingPlan._id, values: payload });
       } else {
-        createMutation.mutate(values);
+        createMutation.mutate(payload);
       }
     });
   };
@@ -186,9 +197,12 @@ export default function Plans() {
                     {plan.durationInDays} days
                   </span>
                 </div>
-                <Tag color={plan.isActive ? "green" : "default"}>
-                  {plan.isActive ? "Active" : "Inactive"}
-                </Tag>
+                <Space size={4} wrap style={{ justifyContent: "flex-end" }}>
+                  {plan.isFeatured && <Tag color="gold">Featured</Tag>}
+                  <Tag color={plan.isActive ? "green" : "default"}>
+                    {plan.isActive ? "Active" : "Inactive"}
+                  </Tag>
+                </Space>
               </div>
 
               <div className="plan-price">
@@ -197,6 +211,22 @@ export default function Plans() {
               </div>
 
               <p className="plan-desc">{plan.description || "No description"}</p>
+
+              {plan.features && plan.features.length > 0 && (
+                <ul
+                  style={{
+                    margin: "0 0 14px",
+                    paddingLeft: 18,
+                    color: "#475569",
+                    fontSize: 12.5,
+                    lineHeight: 1.9,
+                  }}
+                >
+                  {plan.features.map((feature, i) => (
+                    <li key={i}>{feature}</li>
+                  ))}
+                </ul>
+              )}
 
               {canManage && (
                 <div
@@ -283,9 +313,34 @@ export default function Plans() {
               placeholder="What's included in this plan?"
             />
           </Form.Item>
-          <Form.Item name="isActive" label="Active" valuePropName="checked">
-            <Switch checkedChildren="Active" unCheckedChildren="Inactive" />
+          <Form.Item
+            name="features"
+            label="Features / Benefits"
+            extra="Shown as a bullet list on the website membership plans."
+            getValueProps={(value: string[] | undefined) => ({
+              value: (value || []).join("\n"),
+            })}
+            getValueFromEvent={(e: { target: { value: string } }) =>
+              e.target.value.split("\n")
+            }
+          >
+            <Input.TextArea
+              rows={4}
+              placeholder={"One feature per line\ne.g. Full gym access\nLocker room access"}
+            />
           </Form.Item>
+          <Space size={24} align="start">
+            <Form.Item
+              name="isFeatured"
+              label="Featured on Website"
+              valuePropName="checked"
+            >
+              <Switch checkedChildren="Yes" unCheckedChildren="No" />
+            </Form.Item>
+            <Form.Item name="isActive" label="Active" valuePropName="checked">
+              <Switch checkedChildren="Active" unCheckedChildren="Inactive" />
+            </Form.Item>
+          </Space>
         </Form>
       </Modal>
     </div>
