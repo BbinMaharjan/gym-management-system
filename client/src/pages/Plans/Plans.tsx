@@ -1,20 +1,42 @@
-import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Table, Button, Space, Modal, Form, Input, InputNumber, Switch, message, Popconfirm, Tag } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
-import { plansAPI } from '../../api/api';
-import { usePermission } from '../../hooks/useAuth';
-import type { MembershipPlan } from '../../types';
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Button,
+  Space,
+  Modal,
+  Form,
+  Input,
+  InputNumber,
+  Switch,
+  message,
+  Popconfirm,
+  Tag,
+  Empty,
+  Spin,
+  Tooltip,
+} from "antd";
+import {
+  PlusOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  CreditCardOutlined,
+  CalendarOutlined,
+  ReloadOutlined,
+} from "@ant-design/icons";
+import { plansAPI } from "../../api/api";
+import { usePermission } from "../../hooks/useAuth";
+import PageHeader from "../../components/PageHeader";
+import type { MembershipPlan } from "../../types";
 
 export default function Plans() {
   const queryClient = useQueryClient();
-  const canManage = usePermission('members:manage');
+  const canManage = usePermission("members:manage");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingPlan, setEditingPlan] = useState<MembershipPlan | null>(null);
   const [form] = Form.useForm();
 
   const { data: plans = [], isLoading } = useQuery({
-    queryKey: ['plans'],
+    queryKey: ["plans"],
     queryFn: async () => {
       const res = await plansAPI.getAll();
       return res.data;
@@ -24,45 +46,51 @@ export default function Plans() {
   const createMutation = useMutation({
     mutationFn: (values: Partial<MembershipPlan>) => plansAPI.create(values),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['plans'] });
-      message.success('Plan created successfully');
+      queryClient.invalidateQueries({ queryKey: ["plans"] });
+      message.success("Plan created successfully");
       setIsModalOpen(false);
       form.resetFields();
     },
     onError: () => {
-      message.error('Failed to create plan');
+      message.error("Failed to create plan");
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, values }: { id: string; values: Partial<MembershipPlan> }) =>
-      plansAPI.update(id, values),
+    mutationFn: ({
+      id,
+      values,
+    }: {
+      id: string;
+      values: Partial<MembershipPlan>;
+    }) => plansAPI.update(id, values),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['plans'] });
-      message.success('Plan updated successfully');
+      queryClient.invalidateQueries({ queryKey: ["plans"] });
+      message.success("Plan updated successfully");
       setIsModalOpen(false);
       setEditingPlan(null);
       form.resetFields();
     },
     onError: () => {
-      message.error('Failed to update plan');
+      message.error("Failed to update plan");
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => plansAPI.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['plans'] });
-      message.success('Plan deleted successfully');
+      queryClient.invalidateQueries({ queryKey: ["plans"] });
+      message.success("Plan deleted successfully");
     },
     onError: () => {
-      message.error('Failed to delete plan');
+      message.error("Failed to delete plan");
     },
   });
 
   const handleAdd = () => {
     setEditingPlan(null);
     form.resetFields();
+    form.setFieldsValue({ isActive: true, durationInDays: 30 });
     setIsModalOpen(true);
   };
 
@@ -88,110 +116,175 @@ export default function Plans() {
     });
   };
 
-  const columns = [
-    { title: 'Name', dataIndex: 'name', key: 'name' },
-    {
-      title: 'Duration',
-      dataIndex: 'durationInDays',
-      key: 'durationInDays',
-      render: (val: number) => `${val} days`,
-    },
-    {
-      title: 'Price',
-      dataIndex: 'price',
-      key: 'price',
-      render: (val: number) => `Rs. ${val.toLocaleString()}`,
-    },
-    { title: 'Description', dataIndex: 'description', key: 'description' },
-    {
-      title: 'Active',
-      dataIndex: 'isActive',
-      key: 'isActive',
-      render: (val: boolean) => <Tag color={val ? 'green' : 'red'}>{val ? 'Yes' : 'No'}</Tag>,
-    },
-    ...(canManage
-      ? [
-          {
-            title: 'Actions',
-            key: 'actions',
-            render: (_: unknown, record: MembershipPlan) => (
-              <Space>
-                <Button
-                  type="link"
-                  icon={<EditOutlined />}
-                  onClick={() => handleEdit(record)}
-                />
-                <Popconfirm
-                  title="Delete this plan?"
-                  onConfirm={() => deleteMutation.mutate(record._id)}
-                >
-                  <Button type="link" danger icon={<DeleteOutlined />} />
-                </Popconfirm>
-              </Space>
-            ),
-          },
-        ]
-      : []),
-  ];
-
   return (
-    <div>
-      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
-        <h2>Membership Plans</h2>
-        {canManage && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
-            Add Plan
-          </Button>
-        )}
-      </div>
-
-      <Table
-        columns={columns}
-        dataSource={plans}
-        rowKey="_id"
-        loading={isLoading}
+    <div className="page">
+      <PageHeader
+        title="Membership Plans"
+        subtitle="Create and manage the plans offered to your members"
+        icon={<CreditCardOutlined />}
+        actions={
+          <>
+            <Tooltip title="Refresh">
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={() =>
+                  queryClient.invalidateQueries({ queryKey: ["plans"] })
+                }
+              />
+            </Tooltip>
+            {canManage && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+                Add Plan
+              </Button>
+            )}
+          </>
+        }
       />
 
+      {isLoading ? (
+        <div style={{ textAlign: "center", padding: 60 }}>
+          <Spin size="large" />
+        </div>
+      ) : plans.length === 0 ? (
+        <div className="panel" style={{ padding: 48 }}>
+          <Empty description="No membership plans yet">
+            {canManage && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+                Create your first plan
+              </Button>
+            )}
+          </Empty>
+        </div>
+      ) : (
+        <div className="plans-grid">
+          {plans.map((plan: MembershipPlan) => (
+            <div
+              key={plan._id}
+              className={`plan-card${plan.isActive ? "" : " inactive"}`}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "flex-start",
+                  justifyContent: "space-between",
+                  gap: 10,
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      fontSize: 15,
+                      fontWeight: 700,
+                      color: "#0f172a",
+                      marginBottom: 8,
+                    }}
+                  >
+                    {plan.name}
+                  </div>
+                  <span className="plan-duration">
+                    <CalendarOutlined />
+                    {plan.durationInDays} days
+                  </span>
+                </div>
+                <Tag color={plan.isActive ? "green" : "default"}>
+                  {plan.isActive ? "Active" : "Inactive"}
+                </Tag>
+              </div>
+
+              <div className="plan-price">
+                Rs. {plan.price.toLocaleString()}
+                <span>/ plan</span>
+              </div>
+
+              <p className="plan-desc">{plan.description || "No description"}</p>
+
+              {canManage && (
+                <div
+                  style={{
+                    display: "flex",
+                    gap: 8,
+                    paddingTop: 14,
+                    borderTop: "1px solid #eef2f7",
+                  }}
+                >
+                  <Button
+                    block
+                    icon={<EditOutlined />}
+                    onClick={() => handleEdit(plan)}
+                  >
+                    Edit
+                  </Button>
+                  <Popconfirm
+                    title="Delete this plan?"
+                    description="This action cannot be undone."
+                    onConfirm={() => deleteMutation.mutate(plan._id)}
+                    okText="Delete"
+                    cancelText="Cancel"
+                    okButtonProps={{ danger: true }}
+                  >
+                    <Button danger icon={<DeleteOutlined />} />
+                  </Popconfirm>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
       <Modal
-        title={editingPlan ? 'Edit Plan' : 'Add Plan'}
+        title={editingPlan ? "Edit Plan" : "Add Plan"}
         open={isModalOpen}
         onOk={handleSubmit}
+        okText={editingPlan ? "Save Changes" : "Create Plan"}
         onCancel={handleCancel}
         centered
         confirmLoading={createMutation.isPending || updateMutation.isPending}
-        styles={{ body: { maxHeight: 'calc(100vh - 200px)', overflowY: 'auto' } }}
+        styles={{
+          body: { maxHeight: "calc(100vh - 200px)", overflowY: "auto" },
+        }}
       >
         <Form form={form} layout="vertical">
           <Form.Item
             name="name"
-            label="Name"
-            rules={[{ required: true, message: 'Please enter plan name' }]}
+            label="Plan Name"
+            rules={[{ required: true, message: "Please enter plan name" }]}
           >
-            <Input />
+            <Input placeholder="e.g. Monthly Gold" />
           </Form.Item>
-          <Form.Item
-            name="durationInDays"
-            label="Duration (Days)"
-            rules={[{ required: true, message: 'Please enter duration' }]}
-          >
-            <InputNumber min={1} style={{ width: '100%' }} />
-          </Form.Item>
-          <Form.Item
-            name="price"
-            label="Price"
-            rules={[{ required: true, message: 'Please enter price' }]}
-          >
-            <InputNumber min={0} style={{ width: '100%' }} />
-          </Form.Item>
+          <Space size={16} style={{ width: "100%" }} align="start">
+            <Form.Item
+              name="durationInDays"
+              label="Duration (Days)"
+              rules={[{ required: true, message: "Please enter duration" }]}
+              style={{ flex: 1 }}
+            >
+              <InputNumber min={1} style={{ width: "100%" }} />
+            </Form.Item>
+            <Form.Item
+              name="price"
+              label="Price"
+              rules={[{ required: true, message: "Please enter price" }]}
+              style={{ flex: 1 }}
+            >
+              <InputNumber
+                min={0}
+                prefix="Rs"
+                style={{ width: "100%" }}
+              />
+            </Form.Item>
+          </Space>
           <Form.Item
             name="description"
             label="Description"
-            rules={[{ required: true, message: 'Please enter description' }]}
+            rules={[{ required: true, message: "Please enter description" }]}
           >
-            <Input.TextArea rows={3} />
+            <Input.TextArea
+              rows={3}
+              placeholder="What's included in this plan?"
+            />
           </Form.Item>
           <Form.Item name="isActive" label="Active" valuePropName="checked">
-            <Switch />
+            <Switch checkedChildren="Active" unCheckedChildren="Inactive" />
           </Form.Item>
         </Form>
       </Modal>

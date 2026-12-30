@@ -9,10 +9,13 @@ interface AuthState {
   error: string | null;
 }
 
+const initialToken = localStorage.getItem('token') || null;
+
 const initialState: AuthState = {
   user: null,
-  token: localStorage.getItem('token') || null,
-  loading: false,
+  token: initialToken,
+  // Wait for fetchMe when a token is restored from storage
+  loading: Boolean(initialToken),
   error: null,
 };
 
@@ -71,10 +74,15 @@ const authSlice = createSlice({
         state.loading = false;
         state.error = action.payload as string;
       })
+      .addCase(fetchMe.pending, (state) => {
+        state.loading = true;
+      })
       .addCase(fetchMe.fulfilled, (state, action) => {
+        state.loading = false;
         state.user = action.payload;
       })
       .addCase(fetchMe.rejected, (state) => {
+        state.loading = false;
         state.user = null;
         state.token = null;
         localStorage.removeItem('token');

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import {
   Table,
-  Card,
   Button,
   Input,
   Space,
@@ -17,17 +16,16 @@ import {
   Avatar,
   Descriptions,
   Popconfirm,
-  Tabs,
   Tooltip,
-  Badge,
   Empty,
+  Spin,
+  Segmented,
 } from "antd";
 import {
   PlusOutlined,
   EditOutlined,
   DeleteOutlined,
   SearchOutlined,
-  UploadOutlined,
   EyeOutlined,
   UserOutlined,
   ReloadOutlined,
@@ -38,15 +36,42 @@ import {
   HomeOutlined,
   ManOutlined,
   WomanOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  AppstoreOutlined,
+  UnorderedListOutlined,
 } from "@ant-design/icons";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import dayjs, { Dayjs } from "dayjs";
+import dayjs from "dayjs";
 import { membersAPI, plansAPI } from "../../api/api";
 import { usePermission } from "../../hooks/useAuth";
+import PageHeader from "../../components/PageHeader";
 import { Member, MembershipPlan } from "../../types";
 
 const { Option } = Select;
-const { TabPane } = Tabs;
+
+const STATUS_META: Record<
+  string,
+  { color: string; label: string; gradient: string }
+> = {
+  active: {
+    color: "green",
+    label: "Active",
+    gradient: "linear-gradient(135deg, #075fac 0%, #0ea5e9 55%, #06b6d4 100%)",
+  },
+  expired: {
+    color: "red",
+    label: "Expired",
+    gradient: "linear-gradient(135deg, #be123c 0%, #f43f5e 100%)",
+  },
+  frozen: {
+    color: "orange",
+    label: "Frozen",
+    gradient: "linear-gradient(135deg, #475569 0%, #64748b 100%)",
+  },
+};
+
+const formatMoney = (value: number) => `Rs. ${Number(value).toLocaleString()}`;
 
 const Members: React.FC = () => {
   const [search, setSearch] = useState<string>("");
@@ -125,6 +150,7 @@ const Members: React.FC = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["members"] });
+      queryClient.invalidateQueries({ queryKey: ["nextMemberNumber"] });
       message.success("Member created successfully");
       setIsModalVisible(false);
       form.resetFields();
@@ -168,22 +194,10 @@ const Members: React.FC = () => {
     },
   });
 
-  const assignPlanMutation = useMutation({
-    mutationFn: async ({ id, planId }: { id: string; planId: string }) => {
-      await membersAPI.assignPlan(id, { planId });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["members"] });
-      message.success("Plan assigned successfully");
-    },
-    onError: (error: Error) => {
-      message.error(error.message || "Failed to assign plan");
-    },
-  });
-
   const handleCreate = () => {
     setEditingMember(null);
     form.resetFields();
+    form.setFieldsValue({ status: "active" });
     setPhotoFile(null);
     setPhotoPreview("");
     setIsModalVisible(true);
@@ -191,6 +205,7 @@ const Members: React.FC = () => {
 
   const handleEdit = (member: Member) => {
     setEditingMember(member);
+    setPhotoFile(null);
     form.setFieldsValue({
       membershipNumber: member.membershipNumber,
       name: member.name,
@@ -213,9 +228,7 @@ const Members: React.FC = () => {
       emergencyContactName: member.emergencyContact?.name,
       emergencyContactPhone: member.emergencyContact?.phone,
     });
-    if (member.photo) {
-      setPhotoPreview(member.photo);
-    }
+    setPhotoPreview(member.photo || "");
     setIsModalVisible(true);
   };
 
@@ -291,47 +304,77 @@ const Members: React.FC = () => {
   };
 
   const uploadButton = (
-    <div>
+    <div style={{ color: "#64748b" }}>
       <PlusOutlined />
-      <div style={{ marginTop: 8 }}>Upload Photo</div>
+      <div style={{ marginTop: 8, fontSize: 12 }}>Upload Photo</div>
     </div>
   );
 
-  const columns = [
+  const renderExpiry = (date?: string) => {
+    if (!date) return <span style={{ color: "#94a3b8" }}>—</span>;
+    const expiry = dayjs(date);
+    const today = dayjs();
+    const isExpired = expiry.isBefore(today, "day");
+    const isSoon =
+      !isExpired && expiry.diff(today, "day") <= 7;
+    const color = isExpired ? "#e11d48" : isSoon ? "#d97706" : "#059669";
+    return (
+      <span style={{ color, fontWeight: 500 }}>
+        {expiry.format("DD MMM YYYY")}
+      </span>
+    );
+  };
+
+  const memberCount = membersData?.length ?? 0;
+  const activeCount =
+    membersData?.filter((m: Member) => m.status === "active").length ?? 0;
+  const expiringCount =
+    membersData?.filter((m: Member) => {
+      if (!m.planExpiryDate) return false;
+      const expiry = dayjs(m.planExpiryDate);
+      return (
+        !expiry.isBefore(dayjs(), "day") && expiry.diff(dayjs(), "day") <= 7
+      );
+    }).length ?? 0;
+
+  const tableColumns = [
     {
-      title: "Photo",
-      dataIndex: "photo",
-      key: "photo",
-      render: (photo: string, record: Member) => (
-        <Avatar
-          src={photo}
-          icon={<UserOutlined />}
-          size={50}
-          style={{ backgroundColor: "#1890ff" }}
-        />
+      title: "Member",
+      key: "member",
+      render: (_: unknown, record: Member) => (
+        <Space size={12}>
+          <Avatar
+            src={record.photo}
+            icon={<UserOutlined />}
+            size={40}
+            style={{
+              backgroundColor: "#e0f2fe",
+              color: "#075fac",
+              flexShrink: 0,
+            }}
+          />
+          <div style={{ lineHeight: 1.35 }}>
+            <div style={{ fontWeight: 600, color: "#0f172a" }}>
+              {record.name}
+            </div>
+            <div style={{ fontSize: 12, color: "#94a3b8" }}>
+              {record.membershipNumber}
+            </div>
+          </div>
+        </Space>
       ),
     },
     {
-      title: "Membership #",
-      dataIndex: "membershipNumber",
-      key: "membershipNumber",
-      render: (text: string) => <span style={{ fontWeight: 600 }}>{text}</span>,
-    },
-    {
-      title: "Name",
-      dataIndex: "name",
-      key: "name",
-      render: (text: string) => <span style={{ fontWeight: 500 }}>{text}</span>,
-    },
-    {
-      title: "Phone",
-      dataIndex: "phone",
-      key: "phone",
-    },
-    {
-      title: "Email",
-      dataIndex: "email",
-      key: "email",
+      title: "Contact",
+      key: "contact",
+      render: (_: unknown, record: Member) => (
+        <div style={{ lineHeight: 1.45 }}>
+          <div style={{ color: "#334155" }}>{record.phone}</div>
+          <div style={{ fontSize: 12, color: "#94a3b8" }}>
+            {record.email || "No email"}
+          </div>
+        </div>
+      ),
     },
     {
       title: "Plan",
@@ -339,10 +382,8 @@ const Members: React.FC = () => {
       key: "membershipPlan",
       render: (plan: MembershipPlan | string | null) => {
         if (!plan) return <Tag>No Plan</Tag>;
-        if (typeof plan === "object") {
-          return <Tag color="blue">{plan.name}</Tag>;
-        }
-        return <Tag color="blue">{plan}</Tag>;
+        const name = typeof plan === "object" ? plan.name : plan;
+        return <Tag color="blue">{name}</Tag>;
       },
     },
     {
@@ -350,41 +391,27 @@ const Members: React.FC = () => {
       dataIndex: "status",
       key: "status",
       render: (status: string) => {
-        const colorMap: Record<string, string> = {
-          active: "green",
-          expired: "red",
-          frozen: "orange",
+        const meta = STATUS_META[status] ?? {
+          color: "default",
+          label: status,
         };
-        return (
-          <Tag color={colorMap[status] || "default"}>
-            {status.toUpperCase()}
-          </Tag>
-        );
+        return <Tag color={meta.color}>{meta.label}</Tag>;
       },
     },
     {
       title: "Expiry Date",
       dataIndex: "planExpiryDate",
       key: "planExpiryDate",
-      render: (date: string) => {
-        if (!date) return "-";
-        const expiry = dayjs(date);
-        const isExpired = expiry.isBefore(dayjs(), "day");
-        return (
-          <span style={{ color: isExpired ? "#ff4d4f" : "#52c41a" }}>
-            {expiry.format("DD MMM YYYY")}
-          </span>
-        );
-      },
+      render: (date: string) => renderExpiry(date),
     },
     {
       title: "Actions",
       key: "actions",
       render: (_: unknown, record: Member) => (
-        <Space>
+        <Space size={2}>
           <Tooltip title="View">
             <Button
-              type="link"
+              type="text"
               icon={<EyeOutlined />}
               onClick={() => handleView(record)}
             />
@@ -392,7 +419,7 @@ const Members: React.FC = () => {
           {canEdit && (
             <Tooltip title="Edit">
               <Button
-                type="link"
+                type="text"
                 icon={<EditOutlined />}
                 onClick={() => handleEdit(record)}
               />
@@ -400,13 +427,15 @@ const Members: React.FC = () => {
           )}
           {canDelete && (
             <Popconfirm
-              title="Are you sure you want to delete this member?"
+              title="Delete this member?"
+              description="This action cannot be undone."
               onConfirm={() => handleDelete(record._id)}
-              okText="Yes"
-              cancelText="No"
+              okText="Delete"
+              cancelText="Cancel"
+              okButtonProps={{ danger: true }}
             >
               <Tooltip title="Delete">
-                <Button type="link" danger icon={<DeleteOutlined />} />
+                <Button type="text" danger icon={<DeleteOutlined />} />
               </Tooltip>
             </Popconfirm>
           )}
@@ -421,167 +450,167 @@ const Members: React.FC = () => {
         ? member.membershipPlan.name
         : member.membershipPlan || "No Plan";
 
-    const isExpired =
-      member.planExpiryDate &&
-      dayjs(member.planExpiryDate).isBefore(dayjs(), "day");
+    const statusMeta = STATUS_META[member.status] ?? {
+      color: "default",
+      label: member.status,
+      gradient: STATUS_META.frozen.gradient,
+    };
 
     return (
-      <Card
-        key={member._id}
-        hoverable
-        style={{
-          borderRadius: 12,
-          overflow: "hidden",
-          height: "100%",
-        }}
-        bodyStyle={{ padding: 0 }}
-      >
-        <div
-          style={{
-            background:
-              member.status === "active"
-                ? "linear-gradient(135deg, rgb(7, 95, 172) 0%, #00f2fe 100%)"
-                : member.status === "expired"
-                  ? "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)"
-                  : "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)",
-            padding: "20px",
-            textAlign: "center",
-          }}
-        >
+      <div className="member-card">
+        <div className={`member-card-head ${member.status}`}>
           <Avatar
             src={member.photo}
             icon={<UserOutlined />}
-            size={80}
+            size={76}
             style={{
-              border: "4px solid rgba(255,255,255,0.3)",
+              border: "3px solid rgba(255,255,255,0.45)",
               marginBottom: 10,
+              backgroundColor: "rgba(255,255,255,0.2)",
+              color: "#fff",
             }}
           />
-          <h3 style={{ color: "#fff", margin: 0, fontSize: 18 }}>
+          <h3
+            style={{
+              color: "#fff",
+              margin: 0,
+              fontSize: 16,
+              fontWeight: 700,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+            }}
+          >
             {member.name}
           </h3>
-          <p style={{ color: "rgba(255,255,255,0.8)", margin: "5px 0 0" }}>
+          <p
+            style={{
+              color: "rgba(255,255,255,0.75)",
+              margin: "4px 0 0",
+              fontSize: 12,
+              letterSpacing: "0.03em",
+            }}
+          >
             {member.membershipNumber}
           </p>
         </div>
-        <div style={{ padding: 16 }}>
-          <Space direction="vertical" style={{ width: "100%" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <PhoneOutlined style={{ color: "#1890ff" }} />
-              <span>{member.phone}</span>
-            </div>
-            {member.email && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <MailOutlined style={{ color: "#1890ff" }} />
-                <span>{member.email}</span>
-              </div>
-            )}
-            {member.address && (
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <HomeOutlined style={{ color: "#1890ff" }} />
-                <span>{member.address}</span>
-              </div>
-            )}
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <CalendarOutlined style={{ color: "#1890ff" }} />
-              <span>
-                Expiry:{" "}
-                {member.planExpiryDate
-                  ? dayjs(member.planExpiryDate).format("DD MMM YYYY")
-                  : "-"}
-              </span>
-            </div>
-            <div style={{ marginTop: 8 }}>
-              <Tag
-                color={
-                  member.status === "active"
-                    ? "green"
-                    : member.status === "expired"
-                      ? "red"
-                      : "orange"
-                }
-              >
-                {planName}
-              </Tag>
-              <Tag
-                color={
-                  member.status === "active"
-                    ? "green"
-                    : member.status === "expired"
-                      ? "red"
-                      : "orange"
-                }
-              >
-                {member.status.toUpperCase()}
-              </Tag>
-            </div>
-          </Space>
-          <div style={{ marginTop: 16, display: "flex", gap: 8 }}>
-            <Button
-              type="primary"
-              icon={<EyeOutlined />}
-              size="small"
-              onClick={() => handleView(member)}
-              shape="circle"
-            />
 
+        <div className="member-card-body">
+          <div className="member-info-row">
+            <PhoneOutlined />
+            <span>{member.phone}</span>
+          </div>
+          {member.email && (
+            <div className="member-info-row">
+              <MailOutlined />
+              <span>{member.email}</span>
+            </div>
+          )}
+          {member.address && (
+            <div className="member-info-row">
+              <HomeOutlined />
+              <span>{member.address}</span>
+            </div>
+          )}
+          <div className="member-info-row">
+            <CalendarOutlined />
+            <span>
+              Expiry:{" "}
+              {member.planExpiryDate
+                ? dayjs(member.planExpiryDate).format("DD MMM YYYY")
+                : "—"}
+            </span>
+          </div>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 6,
+              flexWrap: "wrap",
+              marginTop: 4,
+            }}
+          >
+            <Tag color="blue" style={{ margin: 0 }}>
+              {planName}
+            </Tag>
+            <Tag color={statusMeta.color} style={{ margin: 0 }}>
+              {statusMeta.label}
+            </Tag>
+          </div>
+        </div>
+
+        <div className="member-card-footer">
+          <Button
+            type="primary"
+            size="small"
+            icon={<EyeOutlined />}
+            onClick={() => handleView(member)}
+          >
+            View
+          </Button>
+          <Space size={4}>
             {canEdit && (
-              <Button
-                icon={<EditOutlined />}
-                size="small"
-                onClick={() => handleEdit(member)}
-                shape="circle"
-              />
+              <Tooltip title="Edit">
+                <Button
+                  size="small"
+                  icon={<EditOutlined />}
+                  onClick={() => handleEdit(member)}
+                />
+              </Tooltip>
             )}
             {canDelete && (
               <Popconfirm
-                title="Are you sure you want to delete this member?"
+                title="Delete this member?"
+                description="This action cannot be undone."
                 onConfirm={() => handleDelete(member._id)}
-                okText="Yes"
-                cancelText="No"
+                okText="Delete"
+                cancelText="Cancel"
+                okButtonProps={{ danger: true }}
               >
-                <Button
-                  danger
-                  icon={<DeleteOutlined />}
-                  size="small"
-                  shape="circle"
-                />
+                <Tooltip title="Delete">
+                  <Button size="small" danger icon={<DeleteOutlined />} />
+                </Tooltip>
               </Popconfirm>
             )}
-          </div>
+          </Space>
         </div>
-      </Card>
+      </div>
     );
   };
 
   return (
-    <div style={{ padding: 24 }}>
-      <Card
-        title={
-          <Space>
-            <TeamOutlined />
-            <span>Members Management</span>
-          </Space>
-        }
-        extra={
-          <Space>
-            <Input
-              placeholder="Search members..."
-              prefix={<SearchOutlined />}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              style={{ width: 300 }}
-              allowClear
+    <div className="page">
+      <PageHeader
+        title="Members"
+        subtitle="Manage gym members, memberships and contact details"
+        icon={<TeamOutlined />}
+        actions={
+          <>
+            <Segmented
+              value={viewMode}
+              onChange={(value) => setViewMode(value as "table" | "card")}
+              options={[
+                {
+                  value: "card",
+                  icon: <AppstoreOutlined />,
+                  label: "Cards",
+                },
+                {
+                  value: "table",
+                  icon: <UnorderedListOutlined />,
+                  label: "Table",
+                },
+              ]}
             />
-            <Button
-              icon={<ReloadOutlined />}
-              onClick={() => {
-                queryClient.invalidateQueries({ queryKey: ["members"] });
-                setSearch("");
-              }}
-            >
-              Refresh
-            </Button>
+            <Tooltip title="Refresh">
+              <Button
+                icon={<ReloadOutlined />}
+                onClick={() => {
+                  queryClient.invalidateQueries({ queryKey: ["members"] });
+                  setSearch("");
+                }}
+              />
+            </Tooltip>
             {canCreate && (
               <Button
                 type="primary"
@@ -591,56 +620,129 @@ const Members: React.FC = () => {
                 Add Member
               </Button>
             )}
-            <Button
-              onClick={() =>
-                setViewMode(viewMode === "card" ? "table" : "card")
-              }
-            >
-              {viewMode === "card" ? "Table View" : "Card View"}
-            </Button>
-          </Space>
+          </>
         }
-      >
-        {viewMode === "table" ? (
+      />
+
+      <div className="stats-grid" style={{ marginBottom: 20 }}>
+        <div className="stat-card" style={{ gap: 10 }}>
+          <div className="stat-card-top">
+            <span className="stat-label">Members {search ? "Found" : "Total"}</span>
+            <span
+              className="stat-icon"
+              style={{ background: "#eff6ff", color: "#075fac" }}
+            >
+              <TeamOutlined />
+            </span>
+          </div>
+          <div className="stat-value" style={{ fontSize: 22 }}>
+            {memberCount}
+          </div>
+        </div>
+        <div className="stat-card" style={{ gap: 10 }}>
+          <div className="stat-card-top">
+            <span className="stat-label">Active</span>
+            <span
+              className="stat-icon"
+              style={{ background: "#ecfdf5", color: "#059669" }}
+            >
+              <CheckCircleOutlined />
+            </span>
+          </div>
+          <div className="stat-value" style={{ fontSize: 22 }}>
+            {activeCount}
+          </div>
+        </div>
+        <div className="stat-card" style={{ gap: 10 }}>
+          <div className="stat-card-top">
+            <span className="stat-label">Expiring Soon</span>
+            <span
+              className="stat-icon"
+              style={{ background: "#fffbeb", color: "#d97706" }}
+            >
+              <ClockCircleOutlined />
+            </span>
+          </div>
+          <div className="stat-value" style={{ fontSize: 22 }}>
+            {expiringCount}
+          </div>
+        </div>
+      </div>
+
+      <div className="toolbar">
+        <Input
+          placeholder="Search by name, phone, membership number..."
+          prefix={<SearchOutlined style={{ color: "#94a3b8" }} />}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{ width: 340, maxWidth: "100%" }}
+          allowClear
+        />
+      </div>
+
+      {viewMode === "table" ? (
+        <div className="panel" style={{ padding: 4, overflow: "hidden" }}>
           <Table
-            columns={columns}
+            columns={tableColumns}
             dataSource={membersData || []}
             rowKey="_id"
             loading={membersLoading}
+            scroll={{ x: 820 }}
             pagination={{
               pageSize: 10,
               showSizeChanger: true,
               showTotal: (total, range) =>
                 `${range[0]}-${range[1]} of ${total} members`,
             }}
+            locale={{
+              emptyText: (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description="No members found"
+                />
+              ),
+            }}
           />
-        ) : (
-          <Row gutter={[16, 16]}>
-            {membersLoading ? (
-              <Col span={24}>
-                <div style={{ textAlign: "center", padding: 50 }}>
-                  Loading members...
-                </div>
-              </Col>
-            ) : membersData && membersData.length > 0 ? (
-              membersData.map((member: Member) => (
-                <Col xs={24} sm={12} md={8} lg={6} key={member._id}>
-                  {renderMemberCard(member)}
-                </Col>
-              ))
-            ) : (
-              <Col span={24}>
-                <Empty description="No members found" />
-              </Col>
+        </div>
+      ) : membersLoading ? (
+        <div style={{ textAlign: "center", padding: 60 }}>
+          <Spin size="large" />
+        </div>
+      ) : membersData && membersData.length > 0 ? (
+        <Row gutter={[16, 16]}>
+          {membersData.map((member: Member) => (
+            <Col xs={24} sm={12} lg={8} xl={6} key={member._id}>
+              {renderMemberCard(member)}
+            </Col>
+          ))}
+        </Row>
+      ) : (
+        <div className="panel" style={{ padding: 48 }}>
+          <Empty
+            description={
+              search
+                ? `No members matching "${search}"`
+                : "No members yet"
+            }
+          >
+            {canCreate && !search && (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={handleCreate}
+              >
+                Add your first member
+              </Button>
             )}
-          </Row>
-        )}
-      </Card>
+          </Empty>
+        </div>
+      )}
 
       <Modal
         title={editingMember ? "Edit Member" : "Add New Member"}
         open={isModalVisible}
         onOk={handleSubmit}
+        okText={editingMember ? "Save Changes" : "Create Member"}
         onCancel={() => {
           setIsModalVisible(false);
           setEditingMember(null);
@@ -648,20 +750,32 @@ const Members: React.FC = () => {
           setPhotoFile(null);
           setPhotoPreview("");
         }}
-        width={800}
+        width={820}
         centered
         confirmLoading={createMutation.isPending || updateMutation.isPending}
         styles={{
           body: {
-            maxHeight: "calc(100vh - 200px)",
+            maxHeight: "calc(100vh - 210px)",
             overflowY: "auto",
             paddingRight: 8,
           },
         }}
       >
         <Form form={form} layout="vertical">
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 700,
+              textTransform: "uppercase",
+              letterSpacing: "0.08em",
+              color: "#94a3b8",
+              marginBottom: 10,
+            }}
+          >
+            Personal Details
+          </div>
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 name="membershipNumber"
                 label="Membership Number"
@@ -672,7 +786,7 @@ const Members: React.FC = () => {
                 <Input disabled />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 name="name"
                 label="Name"
@@ -683,7 +797,7 @@ const Members: React.FC = () => {
             </Col>
           </Row>
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 name="phone"
                 label="Phone"
@@ -694,7 +808,7 @@ const Members: React.FC = () => {
                 <Input placeholder="Enter phone number" />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item name="email" label="Email">
                 <Input placeholder="Enter email address" />
               </Form.Item>
@@ -708,23 +822,23 @@ const Members: React.FC = () => {
             </Col>
           </Row>
           <Row gutter={16}>
-            <Col span={8}>
+            <Col xs={24} sm={8}>
               <Form.Item name="dob" label="Date of Birth">
                 <DatePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={12} sm={8}>
               <Form.Item name="gender" label="Gender">
-                <Select placeholder="Select gender">
+                <Select placeholder="Select gender" allowClear>
                   <Option value="male">Male</Option>
                   <Option value="female">Female</Option>
                   <Option value="other">Other</Option>
                 </Select>
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={12} sm={8}>
               <Form.Item name="bloodGroup" label="Blood Group">
-                <Select placeholder="Select blood group">
+                <Select placeholder="Select blood group" allowClear>
                   <Option value="A+">A+</Option>
                   <Option value="A-">A-</Option>
                   <Option value="B+">B+</Option>
@@ -737,17 +851,32 @@ const Members: React.FC = () => {
               </Form.Item>
             </Col>
           </Row>
+
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 700,
+              textTransform: "uppercase",
+              letterSpacing: "0.08em",
+              color: "#94a3b8",
+              margin: "8px 0 10px",
+              paddingTop: 12,
+              borderTop: "1px solid #eef2f7",
+            }}
+          >
+            Membership
+          </div>
           <Row gutter={16}>
-            <Col span={8}>
+            <Col xs={24} sm={8}>
               <Form.Item name="shift" label="Shift">
-                <Select placeholder="Select shift">
+                <Select placeholder="Select shift" allowClear>
                   <Option value="morning">Morning</Option>
                   <Option value="afternoon">Afternoon</Option>
                   <Option value="evening">Evening</Option>
                 </Select>
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={24} sm={8}>
               <Form.Item name="status" label="Status" initialValue="active">
                 <Select>
                   <Option value="active">Active</Option>
@@ -756,12 +885,17 @@ const Members: React.FC = () => {
                 </Select>
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col xs={24} sm={8}>
               <Form.Item name="membershipPlan" label="Membership Plan">
-                <Select placeholder="Select plan" loading={plansLoading}>
+                <Select
+                  placeholder="Select plan"
+                  loading={plansLoading}
+                  allowClear
+                >
                   {plansData?.map((plan: MembershipPlan) => (
                     <Option key={plan._id} value={plan._id}>
-                      {plan.name} - {plan.durationInDays} days - ${plan.price}
+                      {plan.name} · {plan.durationInDays} days ·{" "}
+                      {formatMoney(plan.price)}
                     </Option>
                   ))}
                 </Select>
@@ -769,19 +903,34 @@ const Members: React.FC = () => {
             </Col>
           </Row>
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item name="planStartDate" label="Plan Start Date">
                 <DatePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item name="planExpiryDate" label="Plan Expiry Date">
                 <DatePicker style={{ width: "100%" }} disabled />
               </Form.Item>
             </Col>
           </Row>
+
+          <div
+            style={{
+              fontSize: 12,
+              fontWeight: 700,
+              textTransform: "uppercase",
+              letterSpacing: "0.08em",
+              color: "#94a3b8",
+              margin: "8px 0 10px",
+              paddingTop: 12,
+              borderTop: "1px solid #eef2f7",
+            }}
+          >
+            Emergency Contact
+          </div>
           <Row gutter={16}>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 name="emergencyContactName"
                 label="Emergency Contact Name"
@@ -789,7 +938,7 @@ const Members: React.FC = () => {
                 <Input placeholder="Enter emergency contact name" />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item
                 name="emergencyContactPhone"
                 label="Emergency Contact Phone"
@@ -806,12 +955,13 @@ const Members: React.FC = () => {
                   beforeUpload={() => false}
                   onChange={handlePhotoChange}
                   maxCount={1}
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
                 >
                   {photoPreview ? (
                     <img
                       src={photoPreview}
                       alt="preview"
-                      style={{ width: "100%" }}
+                      style={{ width: "100%", borderRadius: 6 }}
                     />
                   ) : (
                     uploadButton
@@ -831,66 +981,83 @@ const Members: React.FC = () => {
           setSelectedMember(null);
         }}
         footer={null}
-        width={1000}
+        width={860}
         centered
         styles={{
-          body: { maxHeight: "calc(100vh - 200px)", overflowY: "auto" },
+          body: { maxHeight: "calc(100vh - 210px)", overflowY: "auto" },
         }}
       >
         {selectedMember && (
           <div>
-            <div
-              style={{
-                textAlign: "center",
-                marginBottom: 24,
-                padding: 20,
-                background: "linear-gradient(135deg, rgb(7, 95, 172) 0%, #00f2fe 100%)",
-                borderRadius: 12,
-              }}
-            >
+            <div className="member-hero">
               <Avatar
                 src={selectedMember.photo}
                 icon={<UserOutlined />}
-                size={100}
+                size={88}
                 style={{
-                  border: "4px solid rgba(255,255,255,0.3)",
-                  marginBottom: 16,
+                  border: "3px solid rgba(255,255,255,0.45)",
+                  marginBottom: 12,
+                  backgroundColor: "rgba(255,255,255,0.2)",
+                  color: "#fff",
                 }}
               />
-              <h2 style={{ color: "#fff", margin: 0 }}>
+              <h2
+                style={{
+                  color: "#fff",
+                  margin: 0,
+                  fontSize: 21,
+                  fontWeight: 700,
+                }}
+              >
                 {selectedMember.name}
               </h2>
-              <p style={{ color: "rgba(255,255,255,0.8)", margin: "5px 0 0" }}>
+              <p
+                style={{
+                  color: "rgba(255,255,255,0.78)",
+                  margin: "5px 0 0",
+                  fontSize: 13,
+                }}
+              >
                 {selectedMember.membershipNumber}
               </p>
-              <Tag
-                color={
-                  selectedMember.status === "active"
-                    ? "green"
-                    : selectedMember.status === "expired"
-                      ? "red"
-                      : "orange"
-                }
-                style={{ marginTop: 10 }}
-              >
-                {selectedMember.status.toUpperCase()}
-              </Tag>
+              <div style={{ marginTop: 10 }}>
+                <Tag
+                  color={
+                    selectedMember.status === "active"
+                      ? "green"
+                      : selectedMember.status === "expired"
+                        ? "red"
+                        : "orange"
+                  }
+                  style={{ margin: 0 }}
+                >
+                  {selectedMember.status.toUpperCase()}
+                </Tag>
+              </div>
             </div>
-            <Descriptions bordered column={2}>
+            <Descriptions
+              bordered
+              column={{ xs: 1, sm: 2 }}
+              size="middle"
+              styles={{ label: { width: 160, color: "#64748b" } }}
+            >
               <Descriptions.Item label="Phone">
-                <PhoneOutlined /> {selectedMember.phone}
+                <PhoneOutlined style={{ color: "#075fac" }} />{" "}
+                {selectedMember.phone}
               </Descriptions.Item>
               <Descriptions.Item label="Email">
-                <MailOutlined /> {selectedMember.email || "-"}
+                <MailOutlined style={{ color: "#075fac" }} />{" "}
+                {selectedMember.email || "—"}
               </Descriptions.Item>
               <Descriptions.Item label="Address" span={2}>
-                <HomeOutlined /> {selectedMember.address || "-"}
+                <HomeOutlined style={{ color: "#075fac" }} />{" "}
+                {selectedMember.address || "—"}
               </Descriptions.Item>
               <Descriptions.Item label="Date of Birth">
-                <CalendarOutlined />{" "}
+                <CalendarOutlined style={{ color: "#075fac" }} />{" "}
                 {selectedMember.dob
                   ? dayjs(selectedMember.dob).format("DD MMM YYYY")
-                  : "-"}
+                  : "—"}
               </Descriptions.Item>
               <Descriptions.Item label="Gender">
                 {selectedMember.gender === "male" ? (
@@ -902,58 +1069,43 @@ const Members: React.FC = () => {
                     <WomanOutlined /> Female
                   </>
                 ) : (
-                  selectedMember.gender || "-"
+                  selectedMember.gender || "—"
                 )}
               </Descriptions.Item>
               <Descriptions.Item label="Blood Group">
-                {selectedMember.bloodGroup || "-"}
+                {selectedMember.bloodGroup || "—"}
               </Descriptions.Item>
               <Descriptions.Item label="Shift">
                 {selectedMember.shift
                   ? selectedMember.shift.charAt(0).toUpperCase() +
                     selectedMember.shift.slice(1)
-                  : "-"}
+                  : "—"}
               </Descriptions.Item>
               <Descriptions.Item label="Membership Plan">
                 {selectedMember.membershipPlan &&
                 typeof selectedMember.membershipPlan === "object"
                   ? selectedMember.membershipPlan.name
-                  : selectedMember.membershipPlan || "-"}
+                  : selectedMember.membershipPlan || "—"}
               </Descriptions.Item>
               <Descriptions.Item label="Plan Price">
                 {selectedMember.membershipPlan &&
                 typeof selectedMember.membershipPlan === "object"
-                  ? `$${selectedMember.membershipPlan.price}`
-                  : "-"}
+                  ? formatMoney(selectedMember.membershipPlan.price)
+                  : "—"}
               </Descriptions.Item>
               <Descriptions.Item label="Plan Start Date">
                 {selectedMember.planStartDate
                   ? dayjs(selectedMember.planStartDate).format("DD MMM YYYY")
-                  : "-"}
+                  : "—"}
               </Descriptions.Item>
               <Descriptions.Item label="Plan Expiry Date">
-                <span
-                  style={{
-                    color:
-                      selectedMember.planExpiryDate &&
-                      dayjs(selectedMember.planExpiryDate).isBefore(
-                        dayjs(),
-                        "day",
-                      )
-                        ? "#ff4d4f"
-                        : "#52c41a",
-                  }}
-                >
-                  {selectedMember.planExpiryDate
-                    ? dayjs(selectedMember.planExpiryDate).format("DD MMM YYYY")
-                    : "-"}
-                </span>
+                {renderExpiry(selectedMember.planExpiryDate)}
               </Descriptions.Item>
-              <Descriptions.Item label="Emergency Contact Name">
-                {selectedMember.emergencyContact?.name || "-"}
+              <Descriptions.Item label="Emergency Contact">
+                {selectedMember.emergencyContact?.name || "—"}
               </Descriptions.Item>
-              <Descriptions.Item label="Emergency Contact Phone">
-                {selectedMember.emergencyContact?.phone || "-"}
+              <Descriptions.Item label="Emergency Phone">
+                {selectedMember.emergencyContact?.phone || "—"}
               </Descriptions.Item>
               <Descriptions.Item label="Created At" span={2}>
                 {dayjs(selectedMember.createdAt).format("DD MMM YYYY HH:mm")}

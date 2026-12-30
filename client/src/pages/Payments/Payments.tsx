@@ -13,19 +13,27 @@ import {
   DatePicker,
   Popconfirm,
   message,
-  Card,
+  Avatar,
+  Tooltip,
+  Empty,
 } from "antd";
 import {
   PlusOutlined,
   EditOutlined,
   DeleteOutlined,
   SearchOutlined,
+  MoneyCollectOutlined,
+  UserOutlined,
+  WalletOutlined,
+  TransactionOutlined,
+  RiseOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { Dayjs } from "dayjs";
 import { dashboardAPI, membersAPI, plansAPI } from "../../api/api";
 import type { Payment } from "../../types";
 import { usePermission } from "../../hooks/useAuth";
+import PageHeader from "../../components/PageHeader";
 
 const { RangePicker } = DatePicker;
 
@@ -34,6 +42,13 @@ const methodColors: Record<string, string> = {
   card: "blue",
   bank_transfer: "orange",
   other: "default",
+};
+
+const methodLabels: Record<string, string> = {
+  cash: "Cash",
+  card: "Card",
+  bank_transfer: "Bank Transfer",
+  other: "Other",
 };
 
 export default function Payments() {
@@ -143,9 +158,20 @@ export default function Payments() {
     );
   }, [payments, searchText]);
 
+  const stats = useMemo(() => {
+    const total = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
+    const count = payments.length;
+    return {
+      total,
+      count,
+      average: count ? Math.round(total / count) : 0,
+    };
+  }, [payments]);
+
   const openAddModal = () => {
     setEditingPayment(null);
     form.resetFields();
+    form.setFieldsValue({ method: "cash", paidOn: dayjs() });
     setIsModalOpen(true);
   };
 
@@ -184,32 +210,59 @@ export default function Payments() {
     {
       title: "Member",
       key: "member",
-      render: (_: unknown, record: Payment) => record.member?.name ?? "N/A",
+      render: (_: unknown, record: Payment) => (
+        <Space size={10}>
+          <Avatar
+            src={record.member?.photo}
+            icon={<UserOutlined />}
+            size={36}
+            style={{ backgroundColor: "#e0f2fe", color: "#075fac" }}
+          />
+          <div style={{ lineHeight: 1.35 }}>
+            <div style={{ fontWeight: 600, color: "#0f172a" }}>
+              {record.member?.name ?? "N/A"}
+            </div>
+            <div style={{ fontSize: 12, color: "#94a3b8" }}>
+              {record.member?.phone ?? "—"}
+            </div>
+          </div>
+        </Space>
+      ),
     },
     {
       title: "Amount",
       key: "amount",
-      render: (_: unknown, record: Payment) => `Rs ${record.amount}`,
+      render: (_: unknown, record: Payment) => (
+        <span className="money">Rs. {record.amount.toLocaleString()}</span>
+      ),
     },
     {
       title: "Method",
       key: "method",
       render: (_: unknown, record: Payment) => (
         <Tag color={methodColors[record.method] ?? "default"}>
-          {record.method.replace("_", " ").toUpperCase()}
+          {methodLabels[record.method] ?? record.method}
         </Tag>
       ),
     },
     {
       title: "Plan",
       key: "plan",
-      render: (_: unknown, record: Payment) => record.plan?.name ?? "N/A",
+      render: (_: unknown, record: Payment) =>
+        record.plan?.name ? (
+          <Tag color="blue">{record.plan.name}</Tag>
+        ) : (
+          <span style={{ color: "#94a3b8" }}>—</span>
+        ),
     },
     {
       title: "Paid On",
       key: "paidOn",
-      render: (_: unknown, record: Payment) =>
-        dayjs(record.paidOn).format("DD MMM YYYY"),
+      render: (_: unknown, record: Payment) => (
+        <span style={{ color: "#475569" }}>
+          {dayjs(record.paidOn).format("DD MMM YYYY")}
+        </span>
+      ),
     },
     ...(canManage
       ? [
@@ -217,23 +270,25 @@ export default function Payments() {
             title: "Actions",
             key: "actions",
             render: (_: unknown, record: Payment) => (
-              <Space>
-                <Button
-                  type="link"
-                  icon={<EditOutlined />}
-                  onClick={() => openEditModal(record)}
-                >
-                  Edit
-                </Button>
+              <Space size={2}>
+                <Tooltip title="Edit">
+                  <Button
+                    type="text"
+                    icon={<EditOutlined />}
+                    onClick={() => openEditModal(record)}
+                  />
+                </Tooltip>
                 <Popconfirm
-                  title="Are you sure you want to delete this payment?"
+                  title="Delete this payment?"
+                  description="This action cannot be undone."
                   onConfirm={() => deleteMutation.mutate(record._id)}
-                  okText="Yes"
-                  cancelText="No"
+                  okText="Delete"
+                  cancelText="Cancel"
+                  okButtonProps={{ danger: true }}
                 >
-                  <Button type="link" danger icon={<DeleteOutlined />}>
-                    Delete
-                  </Button>
+                  <Tooltip title="Delete">
+                    <Button type="text" danger icon={<DeleteOutlined />} />
+                  </Tooltip>
                 </Popconfirm>
               </Space>
             ),
@@ -243,24 +298,73 @@ export default function Payments() {
   ];
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-2xl font-bold">Payments</h1>
-        {canManage && (
-          <Button type="primary" icon={<PlusOutlined />} onClick={openAddModal}>
-            Add Payment
-          </Button>
-        )}
+    <div className="page">
+      <PageHeader
+        title="Payments"
+        subtitle="Track membership payments and revenue"
+        icon={<MoneyCollectOutlined />}
+        actions={
+          canManage ? (
+            <Button type="primary" icon={<PlusOutlined />} onClick={openAddModal}>
+              Add Payment
+            </Button>
+          ) : undefined
+        }
+      />
+
+      <div className="stats-grid">
+        <div className="stat-card" style={{ gap: 10 }}>
+          <div className="stat-card-top">
+            <span className="stat-label">Total Collected</span>
+            <span
+              className="stat-icon"
+              style={{ background: "#ecfdf5", color: "#059669" }}
+            >
+              <WalletOutlined />
+            </span>
+          </div>
+          <div className="stat-value" style={{ fontSize: 22 }}>
+            Rs. {stats.total.toLocaleString()}
+          </div>
+        </div>
+        <div className="stat-card" style={{ gap: 10 }}>
+          <div className="stat-card-top">
+            <span className="stat-label">Transactions</span>
+            <span
+              className="stat-icon"
+              style={{ background: "#eff6ff", color: "#075fac" }}
+            >
+              <TransactionOutlined />
+            </span>
+          </div>
+          <div className="stat-value" style={{ fontSize: 22 }}>
+            {stats.count}
+          </div>
+        </div>
+        <div className="stat-card" style={{ gap: 10 }}>
+          <div className="stat-card-top">
+            <span className="stat-label">Average Payment</span>
+            <span
+              className="stat-icon"
+              style={{ background: "#f5f3ff", color: "#7c3aed" }}
+            >
+              <RiseOutlined />
+            </span>
+          </div>
+          <div className="stat-value" style={{ fontSize: 22 }}>
+            Rs. {stats.average.toLocaleString()}
+          </div>
+        </div>
       </div>
 
-      <Card>
-        <div className="flex gap-4 mb-4">
+      <div className="panel" style={{ overflow: "hidden" }}>
+        <div className="toolbar" style={{ padding: "16px 20px", marginBottom: 0 }}>
           <Input
-            placeholder="Search by member name, phone, plan..."
-            prefix={<SearchOutlined />}
+            placeholder="Search by member, phone, plan or notes..."
+            prefix={<SearchOutlined style={{ color: "#94a3b8" }} />}
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            className="max-w-sm"
+            style={{ width: 340, maxWidth: "100%" }}
             allowClear
           />
           <RangePicker
@@ -276,14 +380,24 @@ export default function Payments() {
           columns={columns}
           rowKey="_id"
           loading={isLoading}
+          scroll={{ x: 760 }}
           pagination={{ pageSize: 10 }}
+          locale={{
+            emptyText: (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description="No payments found"
+              />
+            ),
+          }}
         />
-      </Card>
+      </div>
 
       <Modal
         title={editingPayment ? "Edit Payment" : "Add Payment"}
         open={isModalOpen}
         onOk={handleModalOk}
+        okText={editingPayment ? "Save Changes" : "Add Payment"}
         onCancel={() => {
           setIsModalOpen(false);
           setEditingPayment(null);
@@ -291,7 +405,9 @@ export default function Payments() {
         }}
         centered
         confirmLoading={createMutation.isPending || updateMutation.isPending}
-        styles={{ body: { maxHeight: 'calc(100vh - 200px)', overflowY: 'auto' } }}
+        styles={{
+          body: { maxHeight: "calc(100vh - 200px)", overflowY: "auto" },
+        }}
       >
         <Form form={form} layout="vertical">
           {!editingPayment && (
@@ -304,7 +420,10 @@ export default function Payments() {
                 placeholder="Select member"
                 showSearch
                 optionFilterProp="label"
-                options={members.map((m) => ({ value: m._id, label: m.name }))}
+                options={members.map((m) => ({
+                  value: m._id,
+                  label: `${m.name} (${m.phone})`,
+                }))}
               />
             </Form.Item>
           )}
@@ -314,7 +433,12 @@ export default function Payments() {
             label="Amount"
             rules={[{ required: true, message: "Please enter amount" }]}
           >
-            <InputNumber min={0} className="w-full" prefix="Rs" />
+            <InputNumber
+              min={0}
+              className="w-full"
+              prefix="Rs"
+              style={{ width: "100%" }}
+            />
           </Form.Item>
 
           <Form.Item
@@ -344,7 +468,10 @@ export default function Payments() {
               placeholder="Select plan"
               showSearch
               optionFilterProp="label"
-              options={plans.map((p) => ({ value: p._id, label: p.name }))}
+              options={plans.map((p) => ({
+                value: p._id,
+                label: `${p.name} — Rs. ${p.price.toLocaleString()}`,
+              }))}
             />
           </Form.Item>
 
@@ -353,11 +480,11 @@ export default function Payments() {
             label="Paid On"
             rules={[{ required: true, message: "Please select date" }]}
           >
-            <DatePicker className="w-full" />
+            <DatePicker style={{ width: "100%" }} />
           </Form.Item>
 
           <Form.Item name="notes" label="Notes">
-            <Input.TextArea rows={3} />
+            <Input.TextArea rows={3} placeholder="Optional notes..." />
           </Form.Item>
         </Form>
       </Modal>

@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { Spin } from "antd";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -15,7 +16,22 @@ import {
   ResponsiveContainer,
   Legend,
 } from "recharts";
+import {
+  TeamOutlined,
+  WalletOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  ToolOutlined,
+  UsergroupAddOutlined,
+  UserAddOutlined,
+  PlusCircleOutlined,
+  LoginOutlined,
+  CreditCardOutlined,
+  RiseOutlined,
+} from "@ant-design/icons";
 import { dashboardAPI } from "../../api/api";
+import { useAuth, usePermission } from "../../hooks/useAuth";
+import PageHeader from "../../components/PageHeader";
 import type {
   DashboardSummary,
   RevenueTrend,
@@ -25,125 +41,94 @@ import type {
   ShiftData,
 } from "../../types";
 
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: Array<{ value: number; name: string; color: string }>;
-  label?: string;
-}
-
 const COLORS = [
-  "#1890ff",
-  "#52c41a",
-  "#faad14",
-  "#f5222d",
-  "#722ed1",
-  "#13c2c2",
+  "#075fac",
+  "#0ea5e9",
+  "#06b6d4",
+  "#10b981",
+  "#f59e0b",
+  "#8b5cf6",
 ];
 
-const styles = {
-  container: {
-    padding: "24px",
-    background: "#f0f2f5",
-    minHeight: "100vh",
-  } as React.CSSProperties,
-  statsRow: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
-    gap: "24px",
-    marginBottom: "24px",
-  } as React.CSSProperties,
-  statCard: {
-    borderRadius: "12px",
-    padding: "24px",
-    color: "#fff",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-    animation: "fadeInUp 0.6s ease forwards",
-    opacity: 0,
-    transform: "translateY(20px)",
-  } as React.CSSProperties,
-  statTitle: {
-    fontSize: "14px",
-    opacity: 0.85,
-    marginBottom: "8px",
-  } as React.CSSProperties,
-  statValue: {
-    fontSize: "28px",
-    fontWeight: 700,
-    lineHeight: 1.2,
-  } as React.CSSProperties,
-  chartRow: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(400px, 1fr))",
-    gap: "24px",
-    marginBottom: "24px",
-  } as React.CSSProperties,
-  chartCard: {
-    background: "#fff",
-    borderRadius: "12px",
-    padding: "24px",
-    boxShadow: "0 2px 8px rgba(0,0,0,0.09)",
-    animation: "fadeInUp 0.6s ease forwards",
-    opacity: 0,
-  } as React.CSSProperties,
-  chartTitle: {
-    fontSize: "16px",
-    fontWeight: 600,
-    marginBottom: "16px",
-    color: "#262626",
-  } as React.CSSProperties,
-  pieRow: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-    gap: "24px",
-    marginBottom: "24px",
-  } as React.CSSProperties,
-  keyframes: `
-    @keyframes fadeInUp {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-  `,
-};
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: Array<{ value: number | string; name?: string; color?: string }>;
+  label?: string;
+  valuePrefix?: string;
+}
 
-const gradients: Record<string, string> = {
-  members: "linear-gradient(135deg,rgb(47, 143, 9) 0%,rgb(75, 162, 118) 100%)",
-  revenue: "linear-gradient(135deg,rgb(162, 25, 177) 0%, #f5576c 100%)",
-  attendance: "linear-gradient(135deg,rgb(7, 95, 172) 0%, #00f2fe 100%)",
-  expiring: "linear-gradient(135deg,rgb(168, 16, 62) 0%, #fee140 100%)",
-  equipment: "linear-gradient(135deg,rgb(53, 9, 156) 0%, #fbc2eb 100%)",
-  totalMembers:
-    "linear-gradient(135deg,rgb(143, 72, 7) 0%,rgb(214, 192, 117) 100%)",
-};
-
-function CustomTooltip({ active, payload, label }: CustomTooltipProps) {
+function CustomTooltip({
+  active,
+  payload,
+  label,
+  valuePrefix = "",
+}: CustomTooltipProps) {
   if (!active || !payload?.length) return null;
   return (
     <div
       style={{
-        background: "rgba(0,0,0,0.85)",
-        borderRadius: "8px",
-        padding: "12px 16px",
-        color: "#fff",
-        fontSize: "13px",
+        background: "#fff",
+        borderRadius: 10,
+        padding: "10px 14px",
+        border: "1px solid #e6ebf3",
+        boxShadow: "0 10px 28px rgba(15, 23, 42, 0.12)",
+        fontSize: 12.5,
       }}
     >
-      <p style={{ marginBottom: "4px", fontWeight: 600 }}>{label}</p>
+      {label && (
+        <p
+          style={{
+            margin: "0 0 6px",
+            fontWeight: 600,
+            color: "#0f172a",
+          }}
+        >
+          {label}
+        </p>
+      )}
       {payload.map((entry, idx) => (
-        <p key={idx} style={{ margin: "2px 0", color: entry.color }}>
-          {entry.name}: {entry.value.toLocaleString()}
+        <p
+          key={idx}
+          style={{
+            margin: "2px 0",
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+            color: "#475569",
+          }}
+        >
+          <span
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: "50%",
+              background: entry.color ?? "#075fac",
+              display: "inline-block",
+            }}
+          />
+          {entry.name}:{" "}
+          <strong style={{ color: "#0f172a" }}>
+            {valuePrefix}
+            {typeof entry.value === "number"
+              ? entry.value.toLocaleString()
+              : entry.value}
+          </strong>
         </p>
       ))}
     </div>
   );
 }
 
+const axisTick = { fill: "#94a3b8", fontSize: 12 };
+
 export default function Dashboard() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const canViewMembers = usePermission("members:view");
+  const canViewPayments = usePermission("payments:view");
+  const canViewAttendance = usePermission("attendance:view");
+  const canManagePlans = usePermission("members:manage");
+
   const { data: summaryRes, isLoading } = useQuery({
     queryKey: ["dashboard", "summary"],
     queryFn: () => dashboardAPI.getSummary(),
@@ -181,205 +166,400 @@ export default function Dashboard() {
   const paymentMethods: PaymentMethod[] = paymentMethodsRes?.data ?? [];
   const shiftDistribution: ShiftData[] = shiftRes?.data ?? [];
 
-  if (isLoading) {
-    return (
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          height: "80vh",
-        }}
-      >
-        <Spin size="large" />
-      </div>
-    );
-  }
+  const firstName = user?.name?.split(" ")[0] ?? "there";
+  const today = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date());
+
+  const quickActions = [
+    canViewMembers && {
+      label: "Add Member",
+      icon: <UserAddOutlined />,
+      onClick: () => navigate("/members"),
+    },
+    canViewPayments && {
+      label: "Record Payment",
+      icon: <PlusCircleOutlined />,
+      onClick: () => navigate("/payments"),
+    },
+    canViewAttendance && {
+      label: "Check In Member",
+      icon: <LoginOutlined />,
+      onClick: () => navigate("/attendance"),
+    },
+    canManagePlans && {
+      label: "Manage Plans",
+      icon: <CreditCardOutlined />,
+      onClick: () => navigate("/plans"),
+    },
+  ].filter(Boolean) as Array<{
+    label: string;
+    icon: React.ReactNode;
+    onClick: () => void;
+  }>;
 
   const statCards = [
     {
       title: "Active Members",
-      value: summary?.totalActiveMembers ?? 0,
-      bg: gradients.members,
+      value: (summary?.totalActiveMembers ?? 0).toLocaleString(),
+      hint: `${(summary?.totalMembers ?? 0).toLocaleString()} total registered`,
+      icon: <TeamOutlined />,
+      color: "#059669",
+      bg: "#ecfdf5",
     },
     {
       title: "Monthly Revenue",
-      value: `Rs.${(summary?.monthlyRevenue ?? 0).toLocaleString()}`,
-      bg: gradients.revenue,
+      value: `Rs. ${(summary?.monthlyRevenue ?? 0).toLocaleString()}`,
+      hint: "Collected this month",
+      icon: <WalletOutlined />,
+      color: "#7c3aed",
+      bg: "#f5f3ff",
     },
     {
       title: "Today's Attendance",
-      value: summary?.todayAttendance ?? 0,
-      bg: gradients.attendance,
+      value: (summary?.todayAttendance ?? 0).toLocaleString(),
+      hint: "Members checked in today",
+      icon: <CheckCircleOutlined />,
+      color: "#075fac",
+      bg: "#eff6ff",
     },
     {
       title: "Expiring This Week",
-      value: summary?.expiringThisWeek ?? 0,
-      bg: gradients.expiring,
+      value: (summary?.expiringThisWeek ?? 0).toLocaleString(),
+      hint: "Memberships to follow up",
+      icon: <ClockCircleOutlined />,
+      color: "#d97706",
+      bg: "#fffbeb",
     },
     {
       title: "Total Equipment",
-      value: summary?.totalEquipment ?? 0,
-      bg: gradients.equipment,
+      value: (summary?.totalEquipment ?? 0).toLocaleString(),
+      hint: `${summary?.equipmentUnderMaintenance ?? 0} under maintenance`,
+      icon: <ToolOutlined />,
+      color: "#4f46e5",
+      bg: "#eef2ff",
     },
     {
       title: "Total Members",
-      value: summary?.totalMembers ?? 0,
-      bg: gradients.totalMembers,
+      value: (summary?.totalMembers ?? 0).toLocaleString(),
+      hint: "All-time registrations",
+      icon: <UsergroupAddOutlined />,
+      color: "#0891b2",
+      bg: "#ecfeff",
     },
   ];
 
-  return (
-    <>
-      <style>{styles.keyframes}</style>
-      <div style={styles.container}>
-        <div style={styles.statsRow}>
-          {statCards.map((card, idx) => (
-            <div
-              key={idx}
-              style={{
-                ...styles.statCard,
-                background: card.bg,
-                animationDelay: `${idx * 0.1}s`,
-              }}
-            >
-              <div style={styles.statTitle}>{card.title}</div>
-              <div style={styles.statValue}>{card.value}</div>
-            </div>
-          ))}
-        </div>
-
-        <div style={styles.chartRow}>
-          <div style={{ ...styles.chartCard, animationDelay: "0.3s" }}>
-            <div style={styles.chartTitle}>Revenue Trend</div>
-            <ResponsiveContainer width="100%" height={300}>
-              <AreaChart data={revenueTrend}>
-                <defs>
-                  <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#8884d8" stopOpacity={0.8} />
-                    <stop offset="95%" stopColor="#8884d8" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" />
-                <YAxis />
-                <Tooltip content={<CustomTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="revenue"
-                  stroke="#8884d8"
-                  fill="url(#revenueGrad)"
-                  name="Revenue"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div style={{ ...styles.chartCard, animationDelay: "0.4s" }}>
-            <div style={styles.chartTitle}>Attendance Trend</div>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={attendanceTrend}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="day" />
-                <YAxis />
-                <Tooltip content={<CustomTooltip />} />
-                <Legend />
-                <Bar
-                  dataKey="attendance"
-                  fill="#4facfe"
-                  name="Attendance"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div style={styles.chartRow}>
-          <div style={{ ...styles.chartCard, animationDelay: "0.5s" }}>
-            <div style={styles.chartTitle}>Member Growth</div>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={memberGrowth}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" />
-                <YAxis />
-                <Tooltip content={<CustomTooltip />} />
-                <Legend />
-                <Bar
-                  dataKey="members"
-                  fill="#52c41a"
-                  name="Members"
-                  radius={[4, 4, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div style={styles.pieRow}>
-          <div style={{ ...styles.chartCard, animationDelay: "0.6s" }}>
-            <div style={styles.chartTitle}>Payment Methods</div>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={paymentMethods}
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  dataKey="total"
-                  nameKey="method"
-                  label={({ method, total }: any) =>
-                    `${method}: Rs.${Number(total).toLocaleString()}`
-                  }
-                >
-                  {paymentMethods.map((_, idx) => (
-                    <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={
-                    ((value: any, name: any) => [
-                      `Rs.${Number(value).toLocaleString()}`,
-                      name === "total" ? "Total" : name,
-                    ]) as any
-                  }
-                />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div style={{ ...styles.chartCard, animationDelay: "0.7s" }}>
-            <div style={styles.chartTitle}>Shift Distribution</div>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie
-                  data={shiftDistribution}
-                  cx="50%"
-                  cy="50%"
-                  outerRadius={100}
-                  dataKey="count"
-                  nameKey="shift"
-                  label={({ shift, count }: any) => `${shift}: ${count}`}
-                >
-                  {shiftDistribution.map((_, idx) => (
-                    <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={
-                    ((value: any, name: any) => [
-                      value,
-                      name === "count" ? "Count" : name,
-                    ]) as any
-                  }
-                />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
+  if (isLoading) {
+    return (
+      <div className="page">
+        <PageHeader
+          title={`Welcome back, ${firstName}`}
+          subtitle={today}
+          icon={<RiseOutlined />}
+        />
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            height: "50vh",
+          }}
+        >
+          <Spin size="large" />
         </div>
       </div>
-    </>
+    );
+  }
+
+  return (
+    <div className="page">
+      <PageHeader
+        title={`Welcome back, ${firstName}`}
+        subtitle={`Here's what's happening at your gym today · ${today}`}
+        icon={<RiseOutlined />}
+        actions={
+          quickActions.length > 0 ? (
+            <div className="quick-actions">
+              {quickActions.map((action) => (
+                <button
+                  key={action.label}
+                  type="button"
+                  className="quick-action"
+                  onClick={action.onClick}
+                >
+                  {action.icon}
+                  {action.label}
+                </button>
+              ))}
+            </div>
+          ) : undefined
+        }
+      />
+
+      <div className="stats-grid">
+        {statCards.map((card) => (
+          <div key={card.title} className="stat-card">
+            <div className="stat-card-top">
+              <span className="stat-label">{card.title}</span>
+              <span
+                className="stat-icon"
+                style={{ background: card.bg, color: card.color }}
+              >
+                {card.icon}
+              </span>
+            </div>
+            <div>
+              <div className="stat-value">{card.value}</div>
+              <div className="stat-hint" style={{ marginTop: 4 }}>
+                {card.hint}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="chart-grid">
+        <div className="panel chart-card span-8">
+          <div className="chart-card-head">
+            <div>
+              <div className="chart-card-title">Revenue Trend</div>
+              <div className="chart-card-sub">
+                Monthly revenue performance
+              </div>
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={290}>
+            <AreaChart
+              data={revenueTrend}
+              margin={{ top: 6, right: 8, left: -12, bottom: 0 }}
+            >
+              <defs>
+                <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#075fac" stopOpacity={0.28} />
+                  <stop offset="95%" stopColor="#075fac" stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid
+                strokeDasharray="4 4"
+                stroke="#eef2f7"
+                vertical={false}
+              />
+              <XAxis
+                dataKey="month"
+                tick={axisTick}
+                tickLine={false}
+                axisLine={false}
+              />
+              <YAxis
+                tick={axisTick}
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(value) =>
+                  `Rs.${Number(value).toLocaleString()}`
+                }
+              />
+              <Tooltip
+                content={<CustomTooltip valuePrefix="Rs. " />}
+                cursor={{ stroke: "#cbd5e1", strokeDasharray: "4 4" }}
+              />
+              <Area
+                type="monotone"
+                dataKey="revenue"
+                stroke="#075fac"
+                strokeWidth={2.5}
+                fill="url(#revenueGrad)"
+                name="Revenue"
+                activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="panel chart-card span-4">
+          <div className="chart-card-head">
+            <div>
+              <div className="chart-card-title">Shift Distribution</div>
+              <div className="chart-card-sub">Members by preferred shift</div>
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={290}>
+            <PieChart>
+              <Pie
+                data={shiftDistribution}
+                cx="50%"
+                cy="46%"
+                innerRadius={58}
+                outerRadius={88}
+                paddingAngle={3}
+                dataKey="count"
+                nameKey="shift"
+                stroke="none"
+              >
+                {shiftDistribution.map((_, idx) => (
+                  <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip content={<CustomTooltip />} />
+              <Legend
+                verticalAlign="bottom"
+                iconType="circle"
+                iconSize={8}
+                wrapperStyle={{ fontSize: 12, color: "#475569" }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="panel chart-card span-4">
+          <div className="chart-card-head">
+            <div>
+              <div className="chart-card-title">Attendance Trend</div>
+              <div className="chart-card-sub">Daily gym check-ins</div>
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart
+              data={attendanceTrend}
+              margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
+            >
+              <CartesianGrid
+                strokeDasharray="4 4"
+                stroke="#eef2f7"
+                vertical={false}
+              />
+              <XAxis
+                dataKey="day"
+                tick={axisTick}
+                tickLine={false}
+                axisLine={false}
+              />
+              <YAxis
+                tick={axisTick}
+                tickLine={false}
+                axisLine={false}
+                allowDecimals={false}
+              />
+              <Tooltip
+                content={<CustomTooltip />}
+                cursor={{ fill: "rgba(14,165,233,0.06)" }}
+              />
+              <Bar
+                dataKey="attendance"
+                fill="#0ea5e9"
+                name="Attendance"
+                radius={[6, 6, 0, 0]}
+                barSize={20}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="panel chart-card span-4">
+          <div className="chart-card-head">
+            <div>
+              <div className="chart-card-title">Member Growth</div>
+              <div className="chart-card-sub">New members over time</div>
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart
+              data={memberGrowth}
+              margin={{ top: 6, right: 8, left: -18, bottom: 0 }}
+            >
+              <CartesianGrid
+                strokeDasharray="4 4"
+                stroke="#eef2f7"
+                vertical={false}
+              />
+              <XAxis
+                dataKey="month"
+                tick={axisTick}
+                tickLine={false}
+                axisLine={false}
+              />
+              <YAxis
+                tick={axisTick}
+                tickLine={false}
+                axisLine={false}
+                allowDecimals={false}
+              />
+              <Tooltip
+                content={<CustomTooltip />}
+                cursor={{ fill: "rgba(16,185,129,0.06)" }}
+              />
+              <Bar
+                dataKey="members"
+                fill="#10b981"
+                name="Members"
+                radius={[6, 6, 0, 0]}
+                barSize={20}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="panel chart-card span-4">
+          <div className="chart-card-head">
+            <div>
+              <div className="chart-card-title">Payment Methods</div>
+              <div className="chart-card-sub">Revenue by payment method</div>
+            </div>
+          </div>
+          <ResponsiveContainer width="100%" height={260}>
+            <PieChart>
+              <Pie
+                data={paymentMethods}
+                cx="50%"
+                cy="46%"
+                innerRadius={54}
+                outerRadius={84}
+                paddingAngle={3}
+                dataKey="total"
+                nameKey="method"
+                stroke="none"
+              >
+                {paymentMethods.map((_, idx) => (
+                  <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip
+                content={({ active, payload }: any) => {
+                  if (!active || !payload?.length) return null;
+                  const item = payload[0];
+                  return (
+                    <div
+                      style={{
+                        background: "#fff",
+                        borderRadius: 10,
+                        padding: "10px 14px",
+                        border: "1px solid #e6ebf3",
+                        boxShadow: "0 10px 28px rgba(15, 23, 42, 0.12)",
+                        fontSize: 12.5,
+                      }}
+                    >
+                      <div style={{ fontWeight: 600, color: "#0f172a" }}>
+                        {item.name}
+                      </div>
+                      <div style={{ color: "#475569", marginTop: 3 }}>
+                        Rs. {Number(item.value).toLocaleString()}
+                      </div>
+                    </div>
+                  );
+                }}
+              />
+              <Legend
+                verticalAlign="bottom"
+                iconType="circle"
+                iconSize={8}
+                wrapperStyle={{ fontSize: 12, color: "#475569" }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    </div>
   );
 }
