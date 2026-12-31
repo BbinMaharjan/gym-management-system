@@ -24,8 +24,9 @@ api.interceptors.response.use(
     const requestUrl = error.config?.url || '';
     if (status === 401 && requestUrl !== '/auth/login') {
       localStorage.removeItem('token');
-      if (window.location.pathname !== '/login') {
-        window.location.assign('/login');
+      const loginPath = `${import.meta.env.BASE_URL}login`;
+      if (window.location.pathname !== loginPath) {
+        window.location.assign(loginPath);
       }
     }
     return Promise.reject(error);

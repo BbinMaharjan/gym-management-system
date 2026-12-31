@@ -69,10 +69,12 @@ const theme = {
   },
 };
 
+const routerBasename = import.meta.env.BASE_URL.replace(/\/$/, "") || "/";
+
 createRoot(document.getElementById("root")!).render(
   <Provider store={store}>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter basename={routerBasename}>
         <ConfigProvider theme={theme}>
           <ErrorBoundary>
             <App />

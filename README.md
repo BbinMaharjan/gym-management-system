@@ -93,22 +93,47 @@ The admin panel is a static Vite build in `client/dist` — serve it with a stat
 
 The API exposes `GET /api/health` (returns `503` when MongoDB is disconnected) for load balancers and container health checks. Graceful shutdown on `SIGTERM` / `SIGINT` is enabled.
 
-### Deploying to Vercel
+### Deploying to Vercel (Services)
 
-This repository contains three deployables, each as its own Vercel project (all with the same Git repo):
+The root `vercel.json` deploys the whole repository as **one Vercel project** using [Vercel Services](https://vercel.com/docs/services): three services behind one domain, with shared environment variables.
 
-| Project | Root Directory | Framework | Environment variables |
-| --- | --- | --- | --- |
-| Customer website | `web` | Next.js | `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SITE_URL` |
-| Admin panel | `client` | Vite | `VITE_API_BASE_URL` (full API URL, e.g. `https://api.example.com/api`) |
-| API (optional on Vercel) | `server` | Other | `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRE`, `CORS_ORIGINS`, `TRUST_PROXY=1` |
+| Service | Root | Framework | Public path | Notes |
+| --- | --- | --- | --- | --- |
+| `web` | `web` | Next.js | `/` | Customer website (server-rendered) |
+| `client` | `client` | Vite | `/admin` | Admin panel (static SPA, built with base `/admin/`) |
+| `server` | `server` | Express | `/api`, `/uploads` | API + uploaded files (serverless entry: `server/api/index.js`) |
+
+How requests are routed and connected:
+
+- Public rewrites (evaluated in order): `/api/(.*)` and `/uploads/(.*)` → `server`; `/admin` and `/admin/(.*)` → `client`; `/(.*)` → `web`.
+- Service binding: `web` declares a binding to `server` that injects the internal URL as `API_SERVICE_URL`. Next.js server-side data fetching reads that binding at runtime. Do **not** set `API_SERVICE_URL` yourself — it is only injected at runtime, not during builds.
+- Browser requests from both frontends call the API on the same origin under `/api` (default `NEXT_PUBLIC_API_BASE_URL=/api` and `VITE_API_BASE_URL=/api`), so no cross-origin CORS setup is required.
+- Uploaded media is resolved from `/uploads/...` on the same public origin.
+
+Steps:
 
 1. **Database:** use MongoDB Atlas and allow connections from `0.0.0.0/0` (or Vercel egress IPs).
-2. **Customer website (`web`):** import the repo, set Root Directory to `web`. Set `NEXT_PUBLIC_API_BASE_URL` to the deployed API URL + `/api` and `NEXT_PUBLIC_SITE_URL` to the website domain.
-3. **Admin panel (`client`):** import the repo again, set Root Directory to `client`. Set `VITE_API_BASE_URL` to the deployed API URL + `/api` (must be set before building). `client/vercel.json` handles SPA route fallbacks.
-4. **API (`server`):** import the repo again, set Root Directory to `server`. `server/vercel.json` + `server/api/index.js` expose the Express app as a serverless function. Set `CORS_ORIGINS` to the exact website and admin origins (comma-separated, no trailing slash).
-5. **Uploads on Vercel:** serverless filesystems are ephemeral — files written to `UPLOADS_DIR` (default `/tmp/uploads` on Vercel) disappear between deployments/instances. For durable media on Vercel, move uploads to object storage (Vercel Blob, S3, Cloudinary) or host the API on a platform with a persistent disk (Render, Railway, Fly.io) and keep only the two frontends on Vercel.
-6. **Serverless limits:** in-memory rate limiters are per-instance on Vercel; use Upstash Redis if strict global rate limiting is required.
+2. **Import the repository** into Vercel as a single project with the repository root as Root Directory. Vercel reads `vercel.json` and builds the three services.
+3. **Project environment variables** (shared by all services; use Production scope, and Preview scope too if you test preview deployments):
+   - `MONGO_URI` — MongoDB Atlas connection string
+   - `JWT_SECRET` — at least 32 random characters (`openssl rand -hex 32`)
+   - `JWT_EXPIRE` — optional, defaults to `7d`
+   - `NEXT_PUBLIC_SITE_URL` — public website origin, e.g. `https://your-domain.vercel.app`
+   - `NEXT_PUBLIC_API_BASE_URL=/api` and `VITE_API_BASE_URL=/api` (defaults already match, set explicitly if you override them)
+   - Optional: `CORS_ORIGINS` if other origins call the API
+4. **Seed the SuperAdmin** once from your machine against the production database (set `NODE_ENV=production`, `MONGO_URI`, `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` in `server/.env`):
+   ```bash
+   cd server
+   npm run seed
+   npm run seed:website   # optional demo content
+   ```
+5. Visit `https://<your-domain>/` for the customer website and `https://<your-domain>/admin` for the admin panel.
+
+Limitations on Vercel:
+
+- **Uploads are ephemeral.** Serverless filesystems are temporary (`UPLOADS_DIR` defaults to `/tmp/uploads` on Vercel), so member photos and website images written at runtime can disappear between deployments or instances. For durable media, move uploads to object storage (Vercel Blob, S3, Cloudinary) or host the API outside Vercel with a persistent disk.
+- **Rate limiting is per-instance.** The in-memory limiters do not share state across serverless instances; use Upstash Redis if strict global rate limiting is required.
+- **Local testing:** install the Vercel CLI (`npm i -g vercel`) and run `vercel dev` from the repository root to run all services and bindings locally.
 
 ### Docker Compose
 
