@@ -53,6 +53,7 @@ const authSlice = createSlice({
     logout: (state) => {
       state.user = null;
       state.token = null;
+      state.loading = false;
       localStorage.removeItem('token');
     },
     clearError: (state) => {

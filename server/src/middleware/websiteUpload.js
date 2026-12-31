@@ -1,35 +1,48 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
+const env = require('../config/env');
 
-const uploadDir = path.join(__dirname, '../../uploads/website');
+const uploadDir = path.join(env.uploadsDir, 'website');
+fs.mkdirSync(uploadDir, { recursive: true });
+
+// SVG is intentionally excluded: serving user-uploaded SVG from the API origin
+// enables stored XSS.
+const ALLOWED = {
+  '.jpg': ['image/jpeg'],
+  '.jpeg': ['image/jpeg'],
+  '.png': ['image/png'],
+  '.webp': ['image/webp'],
+  '.gif': ['image/gif'],
+};
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    fs.mkdirSync(uploadDir, { recursive: true });
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    cb(null, uniqueSuffix + path.extname(file.originalname).toLowerCase());
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `${crypto.randomUUID()}${ext}`);
   },
 });
 
 const fileFilter = (req, file, cb) => {
-  const allowed = /jpeg|jpg|png|webp|gif|svg/;
-  const ext = allowed.test(path.extname(file.originalname).toLowerCase());
-  const mime = allowed.test(file.mimetype);
-  if (ext && mime) {
+  const ext = path.extname(file.originalname).toLowerCase();
+  const mimes = ALLOWED[ext];
+  if (mimes && mimes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Only image files (jpg, png, webp, gif, svg) are allowed'));
+    const error = new Error('Only image files (jpg, png, webp, gif) are allowed');
+    error.statusCode = 400;
+    cb(error);
   }
 };
 
 const websiteUpload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 8 * 1024 * 1024 },
+  limits: { fileSize: 8 * 1024 * 1024, files: 1 },
 });
 
 module.exports = websiteUpload;

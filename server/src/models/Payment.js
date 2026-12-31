@@ -37,4 +37,7 @@ const paymentSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+paymentSchema.index({ member: 1, paidOn: -1 });
+paymentSchema.index({ paidOn: -1 });
+
 module.exports = mongoose.model("Payment", paymentSchema);

@@ -18,4 +18,8 @@ const attendanceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+attendanceSchema.index({ member: 1, checkInTime: -1 });
+attendanceSchema.index({ checkInTime: -1 });
+attendanceSchema.index({ member: 1, checkOutTime: 1 });
+
 module.exports = mongoose.model('Attendance', attendanceSchema);

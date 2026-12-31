@@ -1,6 +1,6 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { Suspense, useState, useEffect, type ReactNode } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { Layout, Button, Drawer, Avatar, Tooltip, Dropdown, Tag } from "antd";
+import { Layout, Button, Drawer, Avatar, Tooltip, Dropdown, Tag, Spin } from "antd";
 import {
   DashboardOutlined,
   TeamOutlined,
@@ -426,7 +426,22 @@ export default function DashboardLayout() {
         </Header>
 
         <Content className="app-content">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div
+                style={{
+                  minHeight: "50vh",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Spin size="large" />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </Content>
       </Layout>
     </Layout>

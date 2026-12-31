@@ -1,14 +1,18 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const env = require('../config/env');
 
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRE });
+  return jwt.sign({ id }, env.jwtSecret, {
+    expiresIn: env.jwtExpire,
+    algorithm: 'HS256',
+  });
 };
 
 exports.login = async (req, res, next) => {
   try {
-    const email = String(req.body.email || '').trim();
-    const password = String(req.body.password || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
     if (!email || !password) {
       return res.status(400).json({ error: 'Email and password are required' });
     }

@@ -51,7 +51,7 @@ export default function ProtectedRoute({ children, permission }: ProtectedRouteP
   }
 
   if (permission && user && user.role !== 'superadmin') {
-    if (!user.permissions.includes(permission)) {
+    if (!Array.isArray(user.permissions) || !user.permissions.includes(permission)) {
       return <Navigate to="/" replace />;
     }
   }

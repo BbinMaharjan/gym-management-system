@@ -76,5 +76,7 @@ const memberSchema = new mongoose.Schema(
 );
 
 memberSchema.index({ name: 'text', phone: 'text', email: 'text' });
+memberSchema.index({ createdAt: -1 });
+memberSchema.index({ status: 1, planExpiryDate: 1 });
 
 module.exports = mongoose.model('Member', memberSchema);

@@ -1,31 +1,45 @@
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
+const env = require('../config/env');
+
+const uploadDir = path.join(env.uploadsDir, 'members');
+fs.mkdirSync(uploadDir, { recursive: true });
+
+const ALLOWED = {
+  '.jpg': ['image/jpeg'],
+  '.jpeg': ['image/jpeg'],
+  '.png': ['image/png'],
+  '.webp': ['image/webp'],
+};
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, path.join(__dirname, '../../uploads/members'));
+    cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `${crypto.randomUUID()}${ext}`);
   },
 });
 
 const fileFilter = (req, file, cb) => {
-  const allowed = /jpeg|jpg|png|webp/;
-  const ext = allowed.test(path.extname(file.originalname).toLowerCase());
-  const mime = allowed.test(file.mimetype);
-  if (ext && mime) {
+  const ext = path.extname(file.originalname).toLowerCase();
+  const mimes = ALLOWED[ext];
+  if (mimes && mimes.includes(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Only image files (jpg, png, webp) are allowed'));
+    const error = new Error('Only image files (jpg, png, webp) are allowed');
+    error.statusCode = 400;
+    cb(error);
   }
 };
 
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 5 * 1024 * 1024, files: 1 },
 });
 
 module.exports = upload;

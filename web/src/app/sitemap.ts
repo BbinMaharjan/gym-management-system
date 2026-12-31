@@ -1,11 +1,10 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001"
-  ).replace(/\/$/, "");
+  const baseUrl = SITE_URL;
 
   return ["", "/membership", "/contact"].map((route) => ({
     url: `${baseUrl}${route}`,

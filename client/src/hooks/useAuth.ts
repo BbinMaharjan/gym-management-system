@@ -10,5 +10,5 @@ export const usePermission = (permission: string): boolean => {
   const { user } = useSelector((state: RootState) => state.auth);
   if (!user) return false;
   if (user.role === 'superadmin') return true;
-  return user.permissions.includes(permission);
+  return Array.isArray(user.permissions) && user.permissions.includes(permission);
 };

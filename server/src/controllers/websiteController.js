@@ -5,6 +5,7 @@ const GalleryItem = require('../models/GalleryItem');
 const Testimonial = require('../models/Testimonial');
 const Inquiry = require('../models/Inquiry');
 const MembershipPlan = require('../models/MembershipPlan');
+const { isValidObjectId, EMAIL_REGEX } = require('../utils/helpers');
 
 const SYSTEM_FIELDS = ['_id', '__v', 'key', 'createdAt', 'updatedAt'];
 
@@ -182,26 +183,39 @@ exports.createInquiry = async (req, res, next) => {
       return res.status(400).json({ error: 'Invalid inquiry type' });
     }
 
-    const trimmedName = (name || '').trim();
-    const trimmedEmail = (email || '').trim();
-    const trimmedPhone = (phone || '').trim();
-    const trimmedMessage = (message || '').trim();
+    const trimmedName = typeof name === 'string' ? name.trim() : '';
+    const trimmedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+    const trimmedPhone = typeof phone === 'string' ? phone.trim() : '';
+    const trimmedSubject = typeof subject === 'string' ? subject.trim() : '';
+    const trimmedMessage = typeof message === 'string' ? message.trim() : '';
 
     if (!trimmedName) {
       return res.status(400).json({ error: 'Full name is required' });
     }
-    if (!trimmedEmail || !/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
+    if (trimmedName.length > 120) {
+      return res.status(400).json({ error: 'Name is too long' });
+    }
+    if (!trimmedEmail || trimmedEmail.length > 254 || !EMAIL_REGEX.test(trimmedEmail)) {
       return res.status(400).json({ error: 'A valid email is required' });
     }
     if (!trimmedPhone) {
       return res.status(400).json({ error: 'Phone number is required' });
     }
+    if (trimmedPhone.length > 40) {
+      return res.status(400).json({ error: 'Phone number is too long' });
+    }
     if (!trimmedMessage) {
       return res.status(400).json({ error: 'Message is required' });
     }
+    if (trimmedMessage.length > 5000) {
+      return res.status(400).json({ error: 'Message is too long' });
+    }
 
-    if (type === 'contact' && !(subject || '').trim()) {
+    if (type === 'contact' && !trimmedSubject) {
       return res.status(400).json({ error: 'Subject is required' });
+    }
+    if (trimmedSubject.length > 150) {
+      return res.status(400).json({ error: 'Subject is too long' });
     }
 
     let planId = null;
@@ -209,7 +223,12 @@ exports.createInquiry = async (req, res, next) => {
       if (!plan) {
         return res.status(400).json({ error: 'Please select a membership plan' });
       }
-      const existingPlan = await MembershipPlan.findById(plan);
+      if (!isValidObjectId(plan)) {
+        return res.status(400).json({ error: 'Selected membership plan not found' });
+      }
+      const existingPlan = await MembershipPlan.findOne({ _id: plan, isActive: true }).select(
+        '_id'
+      );
       if (!existingPlan) {
         return res.status(400).json({ error: 'Selected membership plan not found' });
       }
@@ -221,7 +240,7 @@ exports.createInquiry = async (req, res, next) => {
       name: trimmedName,
       email: trimmedEmail,
       phone: trimmedPhone,
-      subject: type === 'contact' ? (subject || '').trim() : '',
+      subject: type === 'contact' ? trimmedSubject : '',
       plan: planId,
       message: trimmedMessage,
     });
@@ -387,11 +406,22 @@ exports.getAdminInquiries = async (req, res, next) => {
   try {
     const { status, type } = req.query;
     const filter = {};
-    if (status) filter.status = status;
-    if (type) filter.type = type;
+    if (status) {
+      if (!['new', 'handled'].includes(status)) {
+        return res.status(400).json({ error: 'Invalid status filter' });
+      }
+      filter.status = status;
+    }
+    if (type) {
+      if (!['contact', 'membership'].includes(type)) {
+        return res.status(400).json({ error: 'Invalid type filter' });
+      }
+      filter.type = type;
+    }
     const inquiries = await Inquiry.find(filter)
       .populate('plan', 'name price durationInDays')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
     res.json(inquiries);
   } catch (err) {
     next(err);

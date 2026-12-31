@@ -285,7 +285,10 @@ const DEMO_GALLERY = [
 
 const seedWebsiteContent = async () => {
   try {
-    await mongoose.connect(process.env.MONGO_URI);
+    if (!process.env.MONGO_URI) {
+      throw new Error('MONGO_URI is required');
+    }
+    await mongoose.connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 });
     console.log('MongoDB connected for website seeding');
 
     const existingSettings = await SiteSettings.findOne({ key: 'site' });
@@ -321,10 +324,11 @@ const seedWebsiteContent = async () => {
       'Testimonials are not seeded — add real member testimonials from the admin panel.'
     );
     console.log('Membership plans are not seeded — use existing plans from the admin panel.');
-    process.exit(0);
   } catch (err) {
     console.error('Website seeding failed:', err.message);
-    process.exit(1);
+    process.exitCode = 1;
+  } finally {
+    await mongoose.disconnect().catch(() => {});
   }
 };
 

@@ -10,11 +10,19 @@
     "install:all": "cd server && npm install && cd ../client && npm install && cd ../web && npm install",
     "seed": "cd server && npm run seed",
     "seed:website": "cd server && npm run seed:website",
-    "build": "cd client && npm run build",
+    "build": "npm run build:client && npm run build:web",
+    "build:client": "cd client && npm run build",
     "build:web": "cd web && npm run build",
-    "start": "cd server && npm start"
+    "typecheck": "cd client && npm run typecheck && cd ../web && npm run typecheck",
+    "lint": "cd client && npm run lint && cd ../web && npm run lint",
+    "check": "npm run lint && npm run typecheck",
+    "start": "cd server && npm start",
+    "start:web": "cd web && npm start"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.9.0"
   }
 }

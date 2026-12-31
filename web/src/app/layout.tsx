@@ -10,6 +10,7 @@ import { getSettings } from "@/services/website.server";
 import { EMPTY_SETTINGS } from "@/utils/defaults";
 import { FALLBACK_IMAGES } from "@/utils/fallbacks";
 import { resolveMediaUrl } from "@/utils/media";
+import { SITE_URL } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const ogImage =
     resolveMediaUrl(settings.seo.ogImage) || FALLBACK_IMAGES.og;
   const favicon = resolveMediaUrl(settings.favicon);
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3001";
+  const siteUrl = SITE_URL;
 
   const keywords = settings.seo.keywords
     ? settings.seo.keywords
