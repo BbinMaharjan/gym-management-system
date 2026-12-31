@@ -28,6 +28,7 @@ import dayjs from "dayjs";
 import { dashboardAPI, membersAPI } from "../../api/api";
 import type { AttendanceRecord } from "../../types";
 import { usePermission } from "../../hooks/useAuth";
+import { resolveMediaUrl } from "../../utils/media";
 import PageHeader from "../../components/PageHeader";
 
 const shiftColor = (shift?: string) =>
@@ -158,7 +159,7 @@ export default function Attendance() {
       render: (_: unknown, record: AttendanceRecord) => (
         <Space size={10}>
           <Avatar
-            src={record.member?.photo}
+            src={resolveMediaUrl(record.member?.photo)}
             icon={!record.member?.photo ? <UserOutlined /> : undefined}
             size={36}
             style={{ backgroundColor: "#e0f2fe", color: "#075fac" }}
@@ -335,7 +336,7 @@ export default function Attendance() {
                   <div className="flex items-start justify-between gap-3">
                     <Space size={12}>
                       <Avatar
-                        src={record.member?.photo}
+                        src={resolveMediaUrl(record.member?.photo)}
                         icon={
                           !record.member?.photo ? <UserOutlined /> : undefined
                         }

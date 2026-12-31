@@ -34,6 +34,7 @@ import { dashboardAPI, membersAPI, plansAPI } from "../../api/api";
 import type { Payment } from "../../types";
 import { usePermission } from "../../hooks/useAuth";
 import PageHeader from "../../components/PageHeader";
+import { resolveMediaUrl } from "../../utils/media";
 
 const { RangePicker } = DatePicker;
 
@@ -213,7 +214,7 @@ export default function Payments() {
       render: (_: unknown, record: Payment) => (
         <Space size={10}>
           <Avatar
-            src={record.member?.photo}
+            src={resolveMediaUrl(record.member?.photo)}
             icon={<UserOutlined />}
             size={36}
             style={{ backgroundColor: "#e0f2fe", color: "#075fac" }}

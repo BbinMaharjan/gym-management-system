@@ -93,6 +93,23 @@ The admin panel is a static Vite build in `client/dist` — serve it with a stat
 
 The API exposes `GET /api/health` (returns `503` when MongoDB is disconnected) for load balancers and container health checks. Graceful shutdown on `SIGTERM` / `SIGINT` is enabled.
 
+### Deploying to Vercel
+
+This repository contains three deployables, each as its own Vercel project (all with the same Git repo):
+
+| Project | Root Directory | Framework | Environment variables |
+| --- | --- | --- | --- |
+| Customer website | `web` | Next.js | `NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_SITE_URL` |
+| Admin panel | `client` | Vite | `VITE_API_BASE_URL` (full API URL, e.g. `https://api.example.com/api`) |
+| API (optional on Vercel) | `server` | Other | `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRE`, `CORS_ORIGINS`, `TRUST_PROXY=1` |
+
+1. **Database:** use MongoDB Atlas and allow connections from `0.0.0.0/0` (or Vercel egress IPs).
+2. **Customer website (`web`):** import the repo, set Root Directory to `web`. Set `NEXT_PUBLIC_API_BASE_URL` to the deployed API URL + `/api` and `NEXT_PUBLIC_SITE_URL` to the website domain.
+3. **Admin panel (`client`):** import the repo again, set Root Directory to `client`. Set `VITE_API_BASE_URL` to the deployed API URL + `/api` (must be set before building). `client/vercel.json` handles SPA route fallbacks.
+4. **API (`server`):** import the repo again, set Root Directory to `server`. `server/vercel.json` + `server/api/index.js` expose the Express app as a serverless function. Set `CORS_ORIGINS` to the exact website and admin origins (comma-separated, no trailing slash).
+5. **Uploads on Vercel:** serverless filesystems are ephemeral — files written to `UPLOADS_DIR` (default `/tmp/uploads` on Vercel) disappear between deployments/instances. For durable media on Vercel, move uploads to object storage (Vercel Blob, S3, Cloudinary) or host the API on a platform with a persistent disk (Render, Railway, Fly.io) and keep only the two frontends on Vercel.
+6. **Serverless limits:** in-memory rate limiters are per-instance on Vercel; use Upstash Redis if strict global rate limiting is required.
+
 ### Docker Compose
 
 A complete stack (MongoDB + API + admin panel + customer website) is included:

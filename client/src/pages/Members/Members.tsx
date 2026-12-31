@@ -46,6 +46,7 @@ import dayjs from "dayjs";
 import { membersAPI, plansAPI } from "../../api/api";
 import { usePermission } from "../../hooks/useAuth";
 import PageHeader from "../../components/PageHeader";
+import { resolveMediaUrl } from "../../utils/media";
 import { Member, MembershipPlan } from "../../types";
 
 const { Option } = Select;
@@ -344,7 +345,7 @@ const Members: React.FC = () => {
       render: (_: unknown, record: Member) => (
         <Space size={12}>
           <Avatar
-            src={record.photo}
+            src={resolveMediaUrl(record.photo)}
             icon={<UserOutlined />}
             size={40}
             style={{
@@ -460,7 +461,7 @@ const Members: React.FC = () => {
       <div className="member-card">
         <div className={`member-card-head ${member.status}`}>
           <Avatar
-            src={member.photo}
+            src={resolveMediaUrl(member.photo)}
             icon={<UserOutlined />}
             size={76}
             style={{
@@ -959,7 +960,7 @@ const Members: React.FC = () => {
                 >
                   {photoPreview ? (
                     <img
-                      src={photoPreview}
+                      src={resolveMediaUrl(photoPreview)}
                       alt="preview"
                       style={{ width: "100%", borderRadius: 6 }}
                     />
@@ -991,7 +992,7 @@ const Members: React.FC = () => {
           <div>
             <div className="member-hero">
               <Avatar
-                src={selectedMember.photo}
+                src={resolveMediaUrl(selectedMember.photo)}
                 icon={<UserOutlined />}
                 size={88}
                 style={{

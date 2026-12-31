@@ -5,7 +5,11 @@ const crypto = require('crypto');
 const env = require('../config/env');
 
 const uploadDir = path.join(env.uploadsDir, 'website');
-fs.mkdirSync(uploadDir, { recursive: true });
+try {
+  fs.mkdirSync(uploadDir, { recursive: true });
+} catch {
+  // Directory may not be writable at boot (e.g. serverless); created lazily.
+}
 
 // SVG is intentionally excluded: serving user-uploaded SVG from the API origin
 // enables stored XSS.
@@ -19,6 +23,11 @@ const ALLOWED = {
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
+    try {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    } catch {
+      // Let multer surface a write error if the directory cannot be created.
+    }
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {

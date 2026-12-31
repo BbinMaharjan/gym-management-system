@@ -86,5 +86,9 @@ module.exports = {
   corsOrigins,
   bodyLimit: process.env.BODY_LIMIT || '1mb',
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY, isProduction),
-  uploadsDir: process.env.UPLOADS_DIR || require('path').join(__dirname, '../../uploads'),
+  uploadsDir:
+    process.env.UPLOADS_DIR ||
+    (process.env.VERCEL
+      ? '/tmp/uploads'
+      : require('path').join(__dirname, '../../uploads')),
 };

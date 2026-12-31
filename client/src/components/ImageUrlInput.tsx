@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button, Input, Space, Upload, message } from "antd";
 import { UploadOutlined } from "@ant-design/icons";
 import { websiteAPI } from "../api/api";
+import { resolveMediaUrl } from "../utils/media";
 
 interface ImageUrlInputProps {
   value?: string;
@@ -61,7 +62,7 @@ export default function ImageUrlInput({
           }}
         >
           <img
-            src={value}
+            src={resolveMediaUrl(value)}
             alt="preview"
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
             onError={(e) => {
