@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+﻿import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Button,
@@ -8,41 +8,14 @@ import {
   Form,
   Input,
   Row,
-  Select,
   Skeleton,
   Space,
-  Switch,
   message,
 } from "antd";
 import { DeleteOutlined, PlusOutlined, SaveOutlined } from "@ant-design/icons";
 import { websiteAPI } from "../../api/api";
 import ImageUrlInput from "../../components/ImageUrlInput";
 import type { SiteSettings } from "../../types";
-
-const ICON_OPTIONS = [
-  "dumbbell",
-  "users",
-  "shield",
-  "target",
-  "heart",
-  "clock",
-  "award",
-  "sparkles",
-].map((value) => ({ value, label: value }));
-
-const SECTION_OPTIONS: Array<{
-  name: keyof SiteSettings["sections"];
-  label: string;
-}> = [
-  { name: "about", label: "About" },
-  { name: "programs", label: "Programs" },
-  { name: "membership", label: "Membership" },
-  { name: "trainers", label: "Trainers" },
-  { name: "whyChooseUs", label: "Why Choose Us" },
-  { name: "gallery", label: "Gallery" },
-  { name: "testimonials", label: "Testimonials" },
-  { name: "finalCta", label: "Final CTA" },
-];
 
 const sectionTitle = (text: string) => (
   <div
@@ -117,7 +90,7 @@ export default function WebsiteSettingsTab() {
         <div>
           <div style={{ fontSize: 15, fontWeight: 700 }}>Website Settings</div>
           <div className="muted">
-            Content, branding and homepage configuration for the public website
+            Content and branding configuration for the public website
           </div>
         </div>
         <Button
@@ -227,13 +200,13 @@ export default function WebsiteSettingsTab() {
                     name={[field.name, "days"]}
                     style={{ marginBottom: 0, flex: 1, minWidth: 180 }}
                   >
-                    <Input placeholder="e.g. Monday – Friday" />
+                    <Input placeholder="e.g. Monday â€“ Friday" />
                   </Form.Item>
                   <Form.Item
                     name={[field.name, "hours"]}
                     style={{ marginBottom: 0, flex: 1, minWidth: 180 }}
                   >
-                    <Input placeholder="e.g. 5:00 AM – 10:00 PM" />
+                    <Input placeholder="e.g. 5:00 AM â€“ 10:00 PM" />
                   </Form.Item>
                   <Button
                     danger
@@ -297,27 +270,6 @@ export default function WebsiteSettingsTab() {
       </Card>
 
       <Card style={{ marginBottom: 16 }}>
-        {sectionTitle("Homepage Section Visibility")}
-        <Row gutter={[24, 12]}>
-          {SECTION_OPTIONS.map((section) => (
-            <Col xs={12} sm={8} md={6} key={section.name}>
-              <Form.Item
-                name={["sections", section.name]}
-                label={section.label}
-                valuePropName="checked"
-                style={{ marginBottom: 0 }}
-              >
-                <Switch
-                  checkedChildren="Visible"
-                  unCheckedChildren="Hidden"
-                />
-              </Form.Item>
-            </Col>
-          ))}
-        </Row>
-      </Card>
-
-      <Card style={{ marginBottom: 16 }}>
         {sectionTitle("Hero Banner")}
         <Row gutter={16}>
           <Col xs={24} md={12}>
@@ -352,229 +304,17 @@ export default function WebsiteSettingsTab() {
           </Col>
           <Col xs={24} md={12}>
             <Form.Item name={["banner", "secondaryCtaText"]} label="Secondary CTA Text">
-              <Input placeholder="Explore Programs" />
+              <Input placeholder="Contact Us" />
             </Form.Item>
           </Col>
           <Col xs={24} md={12}>
             <Form.Item name={["banner", "secondaryCtaUrl"]} label="Secondary CTA URL">
-              <Input placeholder="/programs" />
+              <Input placeholder="/contact" />
             </Form.Item>
           </Col>
           <Col xs={24}>
             <Form.Item name={["banner", "image"]} label="Background Image">
               <ImageUrlInput placeholder="Hero background image URL or upload" />
-            </Form.Item>
-          </Col>
-        </Row>
-      </Card>
-
-      <Card style={{ marginBottom: 16 }}>
-        {sectionTitle("About Section")}
-        <Row gutter={16}>
-          <Col xs={24} md={12}>
-            <Form.Item name={["about", "eyebrow"]} label="Eyebrow">
-              <Input placeholder="Who We Are" />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["about", "heading"]} label="Heading">
-              <Input />
-            </Form.Item>
-          </Col>
-          <Col xs={24}>
-            <Form.Item name={["about", "description"]} label="Description">
-              <Input.TextArea rows={4} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["about", "mission"]} label="Mission">
-              <Input.TextArea rows={2} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["about", "vision"]} label="Vision">
-              <Input.TextArea rows={2} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["about", "image"]} label="Main Image">
-              <ImageUrlInput placeholder="Main about image URL or upload" />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["about", "secondaryImage"]} label="Secondary Image">
-              <ImageUrlInput placeholder="Secondary about image URL or upload" />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["about", "ctaText"]} label="CTA Text">
-              <Input placeholder="Learn More About Us" />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["about", "ctaUrl"]} label="CTA URL">
-              <Input placeholder="/about" />
-            </Form.Item>
-          </Col>
-        </Row>
-
-        <Divider titlePlacement="start" plain>
-          Gym Statistics
-        </Divider>
-        <Form.List name={["about", "stats"]}>
-          {(fields, { add, remove }) => (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {fields.map((field) => (
-                <Space key={field.key} align="start" style={{ width: "100%" }}>
-                  <Form.Item
-                    name={[field.name, "value"]}
-                    style={{ marginBottom: 0, flex: 1, minWidth: 160 }}
-                  >
-                    <Input placeholder="e.g. 1200+" />
-                  </Form.Item>
-                  <Form.Item
-                    name={[field.name, "label"]}
-                    style={{ marginBottom: 0, flex: 2, minWidth: 220 }}
-                  >
-                    <Input placeholder="e.g. Active Members" />
-                  </Form.Item>
-                  <Button
-                    danger
-                    icon={<DeleteOutlined />}
-                    onClick={() => remove(field.name)}
-                  />
-                </Space>
-              ))}
-              <Button
-                type="dashed"
-                icon={<PlusOutlined />}
-                onClick={() => add({ value: "", label: "" })}
-                style={{ width: 200 }}
-              >
-                Add Statistic
-              </Button>
-            </div>
-          )}
-        </Form.List>
-      </Card>
-
-      <Card style={{ marginBottom: 16 }}>
-        {sectionTitle("Why Choose Us")}
-        <Row gutter={16}>
-          <Col xs={24} md={12}>
-            <Form.Item name={["whyChooseUs", "heading"]} label="Heading">
-              <Input />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["whyChooseUs", "subtitle"]} label="Subtitle">
-              <Input />
-            </Form.Item>
-          </Col>
-        </Row>
-        <Form.List name={["whyChooseUs", "items"]}>
-          {(fields, { add, remove }) => (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              {fields.map((field) => (
-                <div
-                  key={field.key}
-                  style={{
-                    padding: 12,
-                    border: "1px solid #eef2f7",
-                    borderRadius: 10,
-                    background: "#fbfcfe",
-                  }}
-                >
-                  <Row gutter={12} align="top">
-                    <Col xs={24} md={5}>
-                      <Form.Item
-                        name={[field.name, "icon"]}
-                        label="Icon"
-                        style={{ marginBottom: 0 }}
-                      >
-                        <Select options={ICON_OPTIONS} />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} md={7}>
-                      <Form.Item
-                        name={[field.name, "title"]}
-                        label="Title"
-                        style={{ marginBottom: 0 }}
-                      >
-                        <Input />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} md={10}>
-                      <Form.Item
-                        name={[field.name, "description"]}
-                        label="Description"
-                        style={{ marginBottom: 0 }}
-                      >
-                        <Input.TextArea rows={2} />
-                      </Form.Item>
-                    </Col>
-                    <Col xs={24} md={2}>
-                      <Button
-                        danger
-                        icon={<DeleteOutlined />}
-                        onClick={() => remove(field.name)}
-                        style={{ marginTop: 28 }}
-                      />
-                    </Col>
-                  </Row>
-                </div>
-              ))}
-              <Button
-                type="dashed"
-                icon={<PlusOutlined />}
-                onClick={() =>
-                  add({ icon: "dumbbell", title: "", description: "" })
-                }
-                style={{ width: 220 }}
-              >
-                Add Highlight
-              </Button>
-            </div>
-          )}
-        </Form.List>
-      </Card>
-
-      <Card style={{ marginBottom: 16 }}>
-        {sectionTitle("Final CTA")}
-        <Row gutter={16}>
-          <Col xs={24} md={12}>
-            <Form.Item name={["finalCta", "heading"]} label="Heading">
-              <Input />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["finalCta", "backgroundImage"]} label="Background Image">
-              <ImageUrlInput placeholder="Background image URL or upload" />
-            </Form.Item>
-          </Col>
-          <Col xs={24}>
-            <Form.Item name={["finalCta", "description"]} label="Description">
-              <Input.TextArea rows={2} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["finalCta", "primaryCtaText"]} label="Primary CTA Text">
-              <Input />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["finalCta", "primaryCtaUrl"]} label="Primary CTA URL">
-              <Input />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["finalCta", "secondaryCtaText"]} label="Secondary CTA Text">
-              <Input />
-            </Form.Item>
-          </Col>
-          <Col xs={24} md={12}>
-            <Form.Item name={["finalCta", "secondaryCtaUrl"]} label="Secondary CTA URL">
-              <Input />
             </Form.Item>
           </Col>
         </Row>

@@ -1,19 +1,11 @@
 import { Tabs } from "antd";
 import {
   GlobalOutlined,
-  AppstoreOutlined,
-  TeamOutlined,
-  PictureOutlined,
-  StarOutlined,
   InboxOutlined,
   SettingOutlined,
 } from "@ant-design/icons";
 import PageHeader from "../../components/PageHeader";
 import WebsiteSettingsTab from "./WebsiteSettingsTab";
-import ProgramsTab from "./ProgramsTab";
-import TrainersTab from "./TrainersTab";
-import GalleryTab from "./GalleryTab";
-import TestimonialsTab from "./TestimonialsTab";
 import InquiriesTab from "./InquiriesTab";
 
 export default function Website() {
@@ -23,30 +15,6 @@ export default function Website() {
       label: "Settings",
       icon: <SettingOutlined />,
       children: <WebsiteSettingsTab />,
-    },
-    {
-      key: "programs",
-      label: "Programs",
-      icon: <AppstoreOutlined />,
-      children: <ProgramsTab />,
-    },
-    {
-      key: "trainers",
-      label: "Trainers",
-      icon: <TeamOutlined />,
-      children: <TrainersTab />,
-    },
-    {
-      key: "gallery",
-      label: "Gallery",
-      icon: <PictureOutlined />,
-      children: <GalleryTab />,
-    },
-    {
-      key: "testimonials",
-      label: "Testimonials",
-      icon: <StarOutlined />,
-      children: <TestimonialsTab />,
     },
     {
       key: "inquiries",
@@ -60,7 +28,7 @@ export default function Website() {
     <div className="page">
       <PageHeader
         title="Website Content"
-        subtitle="Manage the banners, content, programs, trainers and inquiries of the customer-facing website"
+        subtitle="Manage the website settings and inquiries of the customer-facing website"
         icon={<GlobalOutlined />}
       />
       <div className="panel" style={{ padding: "8px 20px 20px" }}>

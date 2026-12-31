@@ -18,8 +18,8 @@ export default function NotFound() {
         </p>
         <div className="mt-9 flex flex-wrap gap-4">
           <CTAButton href="/">Back To Home</CTAButton>
-          <CTAButton href="/programs" variant="outline">
-            Explore Programs
+          <CTAButton href="/contact" variant="outline">
+            Contact Us
           </CTAButton>
         </div>
       </div>

@@ -3,7 +3,7 @@ import type {
   User, LoginResponse, MembershipPlan, Member, Equipment,
   Payment, AttendanceRecord, DashboardSummary, RevenueTrend,
   AttendanceTrend, MemberGrowth, PaymentMethod, ShiftData,
-  SiteSettings, Program, Trainer, GalleryItem, Testimonial, Inquiry,
+  SiteSettings, Inquiry,
 } from '../types';
 
 export const authAPI = {
@@ -98,32 +98,6 @@ export const websiteAPI = {
   getSettings: () => api.get<SiteSettings>('/website/settings'),
   updateSettings: (data: Partial<SiteSettings>) =>
     api.put<SiteSettings>('/website/settings', data),
-
-  getPrograms: () => api.get<Program[]>('/website/programs'),
-  createProgram: (data: Partial<Program>) => api.post<Program>('/website/programs', data),
-  updateProgram: (id: string, data: Partial<Program>) =>
-    api.put<Program>(`/website/programs/${id}`, data),
-  deleteProgram: (id: string) => api.delete(`/website/programs/${id}`),
-
-  getTrainers: () => api.get<Trainer[]>('/website/trainers'),
-  createTrainer: (data: Partial<Trainer>) => api.post<Trainer>('/website/trainers', data),
-  updateTrainer: (id: string, data: Partial<Trainer>) =>
-    api.put<Trainer>(`/website/trainers/${id}`, data),
-  deleteTrainer: (id: string) => api.delete(`/website/trainers/${id}`),
-
-  getGallery: () => api.get<GalleryItem[]>('/website/gallery'),
-  createGalleryItem: (data: Partial<GalleryItem>) =>
-    api.post<GalleryItem>('/website/gallery', data),
-  updateGalleryItem: (id: string, data: Partial<GalleryItem>) =>
-    api.put<GalleryItem>(`/website/gallery/${id}`, data),
-  deleteGalleryItem: (id: string) => api.delete(`/website/gallery/${id}`),
-
-  getTestimonials: () => api.get<Testimonial[]>('/website/testimonials'),
-  createTestimonial: (data: Partial<Testimonial>) =>
-    api.post<Testimonial>('/website/testimonials', data),
-  updateTestimonial: (id: string, data: Partial<Testimonial>) =>
-    api.put<Testimonial>(`/website/testimonials/${id}`, data),
-  deleteTestimonial: (id: string) => api.delete(`/website/testimonials/${id}`),
 
   getInquiries: () => api.get<Inquiry[]>('/website/inquiries'),
   updateInquiry: (id: string, status: 'new' | 'handled') =>

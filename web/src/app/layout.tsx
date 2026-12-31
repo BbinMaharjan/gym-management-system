@@ -6,7 +6,7 @@ import QueryProvider from "@/providers/QueryProvider";
 import AntdProvider from "@/providers/AntdProvider";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import { getPrograms, getSettings } from "@/services/website.server";
+import { getSettings } from "@/services/website.server";
 import { EMPTY_SETTINGS } from "@/utils/defaults";
 import { FALLBACK_IMAGES } from "@/utils/fallbacks";
 import { resolveMediaUrl } from "@/utils/media";
@@ -73,12 +73,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [settingsResult, programsResult] = await Promise.all([
-    getSettings(),
-    getPrograms(),
-  ]);
-  const settings = settingsResult ?? EMPTY_SETTINGS;
-  const programs = programsResult ?? [];
+  const settings = (await getSettings()) ?? EMPTY_SETTINGS;
   const accent = settings.brandColors?.primary || "#C6FF00";
   const background = settings.brandColors?.background || "#101110";
 
@@ -101,7 +96,7 @@ export default async function RootLayout({
               </a>
               <Header settings={settings} />
               <main id="main-content">{children}</main>
-              <Footer settings={settings} programs={programs} />
+              <Footer settings={settings} />
             </AntdProvider>
           </QueryProvider>
         </AntdRegistry>

@@ -86,7 +86,7 @@ export default function HeroBanner({ banner, gymName }: HeroBannerProps) {
               )}
               {hasSecondary && (
                 <CTAButton
-                  href={banner.secondaryCtaUrl || "/programs"}
+                  href={banner.secondaryCtaUrl || "/contact"}
                   variant="outline"
                 >
                   {banner.secondaryCtaText}

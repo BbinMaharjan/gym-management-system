@@ -4,14 +4,13 @@ import AppImage from "@/components/common/AppImage";
 import SocialLinks from "@/components/common/SocialLinks";
 import { NAV_LINKS } from "@/utils/defaults";
 import { FALLBACK_IMAGES } from "@/utils/fallbacks";
-import type { Program, SiteSettings } from "@/types";
+import type { SiteSettings } from "@/types";
 
 interface FooterProps {
   settings: SiteSettings;
-  programs: Program[];
 }
 
-export default function Footer({ settings, programs }: FooterProps) {
+export default function Footer({ settings }: FooterProps) {
   const gymName = settings.gymName || "Gym";
   const year = new Date().getFullYear();
   const copyright =
@@ -25,7 +24,7 @@ export default function Footer({ settings, programs }: FooterProps) {
   return (
     <footer className="border-t border-white/8 bg-ink">
       <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
-        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.5fr_0.7fr_0.9fr_1.2fr]">
+        <div className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.5fr_0.7fr_1.2fr]">
           <div>
             <Link href="/" className="inline-flex items-center gap-2.5">
               {settings.logo ? (
@@ -73,45 +72,6 @@ export default function Footer({ settings, programs }: FooterProps) {
                   </Link>
                 </li>
               ))}
-            </ul>
-          </div>
-
-          <div>
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.24em] text-white">
-              Programs
-            </h3>
-            <ul className="mt-5 flex flex-col gap-3">
-              {programs.length > 0 ? (
-                programs.slice(0, 6).map((program) => (
-                  <li key={program._id}>
-                    <Link
-                      href={`/programs/${program.slug}`}
-                      className="text-sm text-muted transition-colors hover:text-accent"
-                    >
-                      {program.name}
-                    </Link>
-                  </li>
-                ))
-              ) : (
-                <li>
-                  <Link
-                    href="/programs"
-                    className="text-sm text-muted transition-colors hover:text-accent"
-                  >
-                    View Programs
-                  </Link>
-                </li>
-              )}
-              {programs.length > 6 && (
-                <li>
-                  <Link
-                    href="/programs"
-                    className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent"
-                  >
-                    View all
-                  </Link>
-                </li>
-              )}
             </ul>
           </div>
 

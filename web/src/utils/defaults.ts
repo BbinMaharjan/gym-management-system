@@ -25,7 +25,7 @@ export const EMPTY_SETTINGS: SiteSettings = {
     primaryCtaText: "",
     primaryCtaUrl: "/membership",
     secondaryCtaText: "",
-    secondaryCtaUrl: "/programs",
+    secondaryCtaUrl: "/contact",
     image: "",
   },
   about: {
@@ -64,9 +64,6 @@ export const EMPTY_SETTINGS: SiteSettings = {
 
 export const NAV_LINKS = [
   { label: "Home", href: "/" },
-  { label: "About", href: "/about" },
-  { label: "Programs", href: "/programs" },
   { label: "Membership", href: "/membership" },
-  { label: "Trainers", href: "/trainers" },
   { label: "Contact", href: "/contact" },
 ] as const;
